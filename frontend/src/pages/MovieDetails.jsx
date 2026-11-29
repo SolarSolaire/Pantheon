@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -411,6 +411,9 @@ export default function MovieDetails() {
   const [error, setError] = useState("");
   const [reviewsError, setReviewsError] = useState("");
   const [reviewComposerOpen, setReviewComposerOpen] = useState(false);
+  const reviewsRequestId = useRef(0);
+  const currentMovieId = useRef(movieId);
+  currentMovieId.current = movieId;
   const { userRatings, ratingsError, handleSaveRating, handleClearRating } =
     useUserRatings();
   const {
@@ -462,17 +465,30 @@ export default function MovieDetails() {
 
   async function saveMovieReview(reviewMovie, reviewText) {
     const savedReview = await saveUserReview(reviewMovie, reviewText);
+    if (String(reviewMovie.id) !== String(currentMovieId.current)) {
+      return savedReview;
+    }
+
+    const requestId = ++reviewsRequestId.current;
+    setReviewsLoading(true);
+    setReviewsError("");
     fetchMovieReviews(reviewMovie.id)
       .then((updatedReviews) => {
+        if (requestId !== reviewsRequestId.current) return;
         setReviews(updatedReviews || []);
-        setReviewsError("");
       })
       .catch((refreshError) => {
+        if (requestId !== reviewsRequestId.current) return;
         setReviewsError(
           refreshError.response?.data?.message ||
             refreshError.message ||
             "Could not refresh reviews.",
         );
+      })
+      .finally(() => {
+        if (requestId === reviewsRequestId.current) {
+          setReviewsLoading(false);
+        }
       });
     return savedReview;
   }
@@ -513,14 +529,22 @@ export default function MovieDetails() {
   // Fetches reviews from the backend
   useEffect(() => {
     const controller = new AbortController();
+    const requestId = ++reviewsRequestId.current;
     setReviews([]);
     setReviewsLoading(true);
     setReviewsError("");
 
     fetchMovieReviews(movieId, controller.signal)
-      .then((data) => setReviews(data || []))
+      .then((data) => {
+        if (requestId === reviewsRequestId.current) {
+          setReviews(data || []);
+        }
+      })
       .catch((err) => {
-        if (!controller.signal.aborted) {
+        if (
+          !controller.signal.aborted &&
+          requestId === reviewsRequestId.current
+        ) {
           setReviewsError(
             err.response?.data?.message ||
               err.message ||
@@ -529,7 +553,12 @@ export default function MovieDetails() {
         }
       })
       .finally(() => {
-        if (!controller.signal.aborted) setReviewsLoading(false);
+        if (
+          !controller.signal.aborted &&
+          requestId === reviewsRequestId.current
+        ) {
+          setReviewsLoading(false);
+        }
       });
 
     return () => controller.abort();

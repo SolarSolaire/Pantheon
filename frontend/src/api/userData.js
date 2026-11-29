@@ -132,7 +132,7 @@ export async function setUserTitleWatched(movie, watched) {
     `/user-data/titles/${encodeURIComponent(movie.id)}/watched`,
     { movie, watched }
   );
-  return data.titles;
+  return data;
 }
 
 export async function removeMovieFromUserWatchlist(movieId) {

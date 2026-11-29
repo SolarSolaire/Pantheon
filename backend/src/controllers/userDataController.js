@@ -236,9 +236,16 @@ exports.setUserTitleWatched = (req, res) => {
   }
 
   return handleDatabaseError(res, 'Could not mark movie as watched.', async () => {
+    let status = {
+      watched: false,
+      in_watchlist: false,
+      watched_at: null,
+      added_at: null
+    };
+
     if (req.body.watched) {
       const titleId = await upsertTitle(movieData);
-      await db.query(
+      const updatedTitle = await db.query(
         `INSERT INTO user_titles (
            user_id, title_id, in_watchlist, watched, watched_at
          )
@@ -248,9 +255,12 @@ exports.setUserTitleWatched = (req, res) => {
                        watched_at = COALESCE(
                          user_titles.watched_at,
                          CURRENT_TIMESTAMP
-                       )`,
+                       )
+         RETURNING watched, in_watchlist, watched_at, added_at`,
         [req.user.user_id, titleId]
       );
+      status = updatedTitle.rows[0];
+      if (!status) throw new Error('Could not read the updated watched status.');
     } else {
       const title = await db.query(
         'SELECT title_id FROM titles WHERE tmdb_id = $1',
@@ -263,15 +273,23 @@ exports.setUserTitleWatched = (req, res) => {
              AND NOT in_watchlist AND watched`,
           [req.user.user_id, title.rows[0].title_id]
         );
-        await db.query(
+        const updatedTitle = await db.query(
           `UPDATE user_titles
            SET watched = FALSE, watched_at = NULL
-           WHERE user_id = $1 AND title_id = $2 AND in_watchlist`,
+           WHERE user_id = $1 AND title_id = $2 AND in_watchlist
+           RETURNING watched, in_watchlist, watched_at, added_at`,
           [req.user.user_id, title.rows[0].title_id]
         );
+        if (updatedTitle.rows[0]) status = updatedTitle.rows[0];
       }
     }
-    res.json({ titles: await getUserTitles(req.user.user_id) });
+    res.json({
+      id: Number(movieId),
+      in_watchlist: Boolean(status.in_watchlist),
+      watched: Boolean(status.watched),
+      watched_at: status.watched_at ?? null,
+      added_at: status.added_at ?? null
+    });
   });
 };
 

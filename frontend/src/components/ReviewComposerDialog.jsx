@@ -219,7 +219,11 @@ export default function ReviewComposerDialog({
           if (!controller.signal.aborted) setReviewLoaded(true);
         });
     }
+    return () => controller.abort();
+  }, [initialReview, movie.id]);
 
+  useEffect(() => {
+    const controller = new AbortController();
     if (!company) {
       fetchMovieProductionCompany(movie.id, controller.signal)
         .then((name) => {
@@ -235,7 +239,7 @@ export default function ReviewComposerDialog({
         });
     }
     return () => controller.abort();
-  }, [company, initialReview, movie.id]);
+  }, [company, movie.id]);
 
   async function handleSubmit(event) {
     event.preventDefault();

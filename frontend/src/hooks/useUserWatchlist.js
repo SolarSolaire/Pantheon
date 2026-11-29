@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { fetchMovieDetails } from "../api/tmdb"; // <-- Added this import
+import { fetchMovieDetails } from "../api/tmdb";
 import {
   addMovieToUserWatchlist,
   ensureLegacyUserDataMigrated,
@@ -150,10 +150,7 @@ export default function useUserWatchlist() {
   }, [userTitles]);
 
   const handleToggleWatched = useCallback(async (movie) => {
-    // 1. Create a copy of the movie payload
-    let moviePayload = { ...movie };
-
-    // 2. Intercept missing runtime (e.g., when clicking from the Home screen)
+    const moviePayload = { ...movie };
     if (typeof moviePayload.runtime !== 'number' || moviePayload.runtime === 0) {
       try {
         const fullDetails = await fetchMovieDetails(movie.id);
@@ -168,8 +165,22 @@ export default function useUserWatchlist() {
       (item) => String(item.id) === String(movie.id)
     );
     try {
-      // 3. Send the enriched moviePayload instead of the raw movie
-      setUserTitles(await setUserTitleWatched(moviePayload, !userTitle?.watched));
+      const updatedStatus = await setUserTitleWatched(
+        moviePayload,
+        !userTitle?.watched
+      );
+      if (
+        updatedStatus?.id == null ||
+        String(updatedStatus.id) !== String(movie.id) ||
+        typeof updatedStatus.in_watchlist !== "boolean" ||
+        typeof updatedStatus.watched !== "boolean"
+      ) {
+        throw new Error("The server returned an invalid watched status.");
+      }
+
+      setUserTitles((currentTitles) =>
+        mergeUserTitleStatus(currentTitles, moviePayload, updatedStatus)
+      );
       setWatchlistError("");
       return true;
     } catch (error) {
