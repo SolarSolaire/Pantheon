@@ -8,6 +8,11 @@ const connectionString = (process.env.DATABASE_URL || '').split('?')[0];
 
 const pool = new Pool({
   connectionString,
+  // --- Vercel Serverless Limits ---
+  max: 1, // Forces each serverless instance to only use 1 connection
+  idleTimeoutMillis: 1000, // Closes the connection after 1 second of inactivity so it returns to Aiven
+  connectionTimeoutMillis: 2000, // Fails fast if the database is overloaded
+  // --------------------------------
   ssl: { rejectUnauthorized: false }
 });
 
