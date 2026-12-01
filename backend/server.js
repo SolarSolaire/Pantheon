@@ -1,65 +1,27 @@
 // server.js
-// const express = require('express');
-// const session = require('express-session');
-// const cors = require('cors');
-// const authRoutes = require('./src/routes/authRoutes');
-
-// const app = express();
-
-// // checks if middleware configuration allows credentials from frontend
-// app.use(cors({ origin: 'http://localhost:5173', credentials: true }));
-// app.use(express.json());
-// app.use(session({
-//     secret: 'your-super-secret-key',
-//     resave: false,
-//     saveUninitialized: false,
-//     cookie: { secure: false, httpOnly: true, maxAge: 24 * 60 * 60 * 1000 }
-// }));
-
-// // mounts auth routes under /api/auth
-// app.use('/api/auth', authRoutes);
-
-// app.listen(5000, () => {
-//     console.log('Server running on port 5000');
-// });
-
-// server.js
 const express = require('express');
-const session = require('express-session');
 const cors = require('cors');
+
+// Import all route modules based on your src/routes/ structure
 const authRoutes = require('./src/routes/authRoutes');
+const movieRoutes = require('./src/routes/movieRoutes');
+const userDataRoutes = require('./src/routes/userDataRoutes');
 
 const app = express();
 
-// Use an environment variable for CORS, fallback to localhost for development
-const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
+const FRONTEND_URL = process.env.FRONTEND_URL || 'https://pantheon-movies.vercel.app';
 
 app.use(cors({ origin: FRONTEND_URL, credentials: true }));
 app.use(express.json());
 
-// Use an environment variable for the session secret, and set secure: true in production
-app.use(session({
-    secret: process.env.SESSION_SECRET || 'your-super-secret-key',
-    resave: false,
-    saveUninitialized: false,
-    cookie: { 
-        secure: process.env.NODE_ENV === 'production', 
-        httpOnly: true, 
-        maxAge: 24 * 60 * 60 * 1000,
-        sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax' // Required for cross-site cookies on Vercel
-    }
-}));
-
-// mounts auth routes under /api/auth
+// Mount all routes to expose them to Vercel
 app.use('/api/auth', authRoutes);
+app.use('/api/movies', movieRoutes);
+app.use('/api/user-data', userDataRoutes);
 
-// Only listen locally. Vercel handles the port in production.
-if (process.env.NODE_ENV !== 'production') {
-    const PORT = process.env.PORT || 5000;
-    app.listen(PORT, () => {
-        console.log(`Server running on port ${PORT}`);
-    });
-}
+// Optional: Keep a root route so you can easily check if the API is awake
+app.get('/', (req, res) => {
+    res.json({ message: "Pantheon API is running!" });
+});
 
-// Export the app for Vercel's serverless environment
 module.exports = app;
