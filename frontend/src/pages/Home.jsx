@@ -32,8 +32,14 @@ function getTmdbErrorMessage(error, fallback) {
 
 export default function Home() {
   const navigate = useNavigate();
-  // New state to hold the current user's info
-  const [currentUser, setCurrentUser] = useState(null);
+  const [currentUser, setCurrentUser] = useState(() => {
+    try {
+      const cachedUser = localStorage.getItem("pantheon_user");
+      return cachedUser ? JSON.parse(cachedUser) : null;
+    } catch (error) {
+      return null;
+    }
+  });
 
   const [movieSections, setMovieSections] = useState(() =>
     Object.fromEntries(
@@ -67,7 +73,6 @@ export default function Home() {
   const [recentReviewsError, setRecentReviewsError] = useState("");
   const [recentReviewsHidden, setRecentReviewsHidden] = useState(true);
 
-  // Added fetchUserProfile logic alongside the auth check
   useEffect(() => {
     const redirectIfSignedOut = () => {
       if (!isAuthenticated()) {
@@ -82,6 +87,7 @@ export default function Home() {
         try {
           const profile = await fetchUserProfile();
           setCurrentUser(profile);
+          localStorage.setItem("pantheon_user", JSON.stringify(profile));
         } catch (error) {
           console.error("Failed to load user profile:", error);
         }
@@ -101,6 +107,8 @@ export default function Home() {
   async function handleAuthAction() {
     try {
       await logoutUser();
+      localStorage.removeItem("pantheon_user");
+      localStorage.removeItem("pantheon_token");
     } catch (error) {
       console.error("Could not revoke user session:", error);
     }
@@ -224,7 +232,6 @@ export default function Home() {
   return (
     <div>
       <Navbar
-        // Pass the fetched user's name (or username) to the Navbar
         userName={currentUser?.name || currentUser?.username}
         searchProps={{
           value: search,
@@ -247,6 +254,7 @@ export default function Home() {
         actions={[
           { label: "Home", onClick: () => navigate("/home") },
           { label: "Watchlist", onClick: () => navigate("/watchlist") },
+          { label: "Watched", onClick: () => navigate("/watched") },
           { label: "Reviews", onClick: () => navigate("/reviews") },
           { label: "Account", onClick: () => navigate("/profile") },
           { label: "Logout", onClick: handleAuthAction }
@@ -359,7 +367,6 @@ export default function Home() {
           />
         </div>
       </main>
-
     </div>
   );
 }

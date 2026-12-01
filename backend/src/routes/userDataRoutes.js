@@ -4,6 +4,7 @@ const requireAuth = require('../middleware/requireAuth');
 
 const router = express.Router();
 
+router.get('/public/:username', userDataController.getPublicProfile);
 router.use(requireAuth);
 router.get('/statistics', userDataController.getStatistics);
 router.get('/ratings', userDataController.getRatings);

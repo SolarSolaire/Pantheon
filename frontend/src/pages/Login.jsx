@@ -10,29 +10,30 @@ export default function Login() {
   const [error, setError] = useState("");
   const navigate = useNavigate();
 
-  // attempts to login, navigating to the home page if successful
   const handleLogin = async (e) => {
     e.preventDefault();
     setError("");
     try {
       const res = await api.post("/auth/login", { username, password });
+      
       localStorage.setItem("pantheon_token", res.data.token);
+      
+      const userToCache = res.data.user || { username: username };
+      localStorage.setItem("pantheon_user", JSON.stringify(userToCache));
+
       navigate("/home");
     } catch (err) {
       setError(err.response?.data?.error || "Login failed.");
     }
   };
 
-  // navigates to the new account page
   const handleNewAccount = () => {
     navigate("/newaccount");
   };
 
   return (
     <div style={styles.auth.authPage}>
-      {/* Split-screen container */}
       <div style={styles.auth.authCard}>
-        {/* Left Side - Pantheon Branding & Cinematic Backdrop */}
         <div style={styles.auth.authBrandSide}>
           <div style={styles.auth.authBrandContent}>
             <div style={styles.auth.authLogoRow}>
@@ -46,7 +47,6 @@ export default function Login() {
           </div>
         </div>
 
-        {/* Right Side - Form, Status & Navigation */}
         <div style={styles.auth.authFormSide}>
           <div style={styles.auth.authFormHeader}>
             <h2 style={styles.auth.authFormTitle}>Welcome Back</h2>
@@ -85,7 +85,6 @@ export default function Login() {
             </button>
           </form>
 
-          {/* Secondary Actions */}
           <div style={styles.auth.loginActionRow}>
             <button
               type="button"
@@ -100,5 +99,3 @@ export default function Login() {
     </div>
   );
 }
-
-// Dark Cinematic Theme Styling

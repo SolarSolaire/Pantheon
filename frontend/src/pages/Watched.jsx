@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Eye } from "lucide-react";
-import { logoutUser } from "../api/userData";
+import { isAuthenticated } from "../utils/auth";
+import { fetchUserProfile, logoutUser } from "../api/userData";
 import useUserRatings from "../hooks/useUserRatings";
 import useUserWatchlist from "../hooks/useUserWatchlist";
 import MovieGrid from "../components/MovieGrid";
@@ -56,6 +57,17 @@ const styles = {
 
 export default function Watched() {
   const navigate = useNavigate();
+  
+  // Instant cache read to prevent Navbar stutter
+  const [currentUser, setCurrentUser] = useState(() => {
+    try {
+      const cachedUser = localStorage.getItem("pantheon_user");
+      return cachedUser ? JSON.parse(cachedUser) : null;
+    } catch (error) {
+      return null;
+    }
+  });
+
   const [removedMovies, setRemovedMovies] = useState({});
   const [movieOrder, setMovieOrder] = useState([]);
   const { userRatings, ratingsError, ratingActionErrors, handleSaveRating, handleClearRating } =
@@ -70,10 +82,44 @@ export default function Watched() {
     handleToggleWatchlist,
     handleToggleWatched
   } = useUserWatchlist();
+  
   const watchedMovies = userTitles
     .filter((movie) => movie.watched)
     .sort((a, b) => new Date(b.watched_at) - new Date(a.watched_at));
   const currentMovies = [...watchedMovies, ...Object.values(removedMovies)];
+
+  // Authentication and user loading effect
+  useEffect(() => {
+    const redirectIfSignedOut = () => {
+      if (!isAuthenticated()) {
+        navigate("/login", { replace: true });
+        return false;
+      }
+      return true;
+    };
+
+    const loadUser = async () => {
+      if (redirectIfSignedOut()) {
+        try {
+          const profile = await fetchUserProfile();
+          setCurrentUser(profile);
+          localStorage.setItem("pantheon_user", JSON.stringify(profile));
+        } catch (error) {
+          console.error("Failed to load user profile:", error);
+        }
+      }
+    };
+
+    loadUser();
+
+    window.addEventListener("storage", redirectIfSignedOut);
+    window.addEventListener("focus", redirectIfSignedOut);
+    return () => {
+      window.removeEventListener("storage", redirectIfSignedOut);
+      window.removeEventListener("focus", redirectIfSignedOut);
+    };
+  }, [navigate]);
+
   useEffect(() => {
     setMovieOrder((previous) => {
       const knownIds = new Set(previous);
@@ -94,6 +140,7 @@ export default function Watched() {
       return next.length === previous.length ? previous : next;
     });
   }, [userTitles, removedMovies]);
+  
   const orderById = new Map(movieOrder.map((id, index) => [id, index]));
   const movies = [...currentMovies].sort(
     (first, second) =>
@@ -136,6 +183,9 @@ export default function Watched() {
   async function handleLogout() {
     try {
       await logoutUser();
+      // Ensure the cache is cleared on logout
+      localStorage.removeItem("pantheon_user");
+      localStorage.removeItem("pantheon_token");
       navigate("/login", { replace: true });
     } catch (error) {
       console.error("Could not revoke user session:", error);
@@ -145,9 +195,12 @@ export default function Watched() {
   return (
     <div>
       <Navbar
+        userName={currentUser?.name || currentUser?.username}
         actions={[
           { label: "Home", onClick: () => navigate("/home") },
           { label: "Watchlist", onClick: () => navigate("/watchlist") },
+          { label: "Watched", onClick: () => navigate("/watched") },
+          { label: "Reviews", onClick: () => navigate("/reviews") },
           { label: "Account", onClick: () => navigate("/profile") },
           { label: "Logout", onClick: handleLogout }
         ]}
