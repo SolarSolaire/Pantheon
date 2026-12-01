@@ -39,7 +39,6 @@ const navbarStyles = {
     gap: "10px",
     minWidth: "320px" 
   },
-  // Base button styling
   button: {
     padding: "10px 16px",
     border: "1px solid #44414b",
@@ -55,14 +54,12 @@ const navbarStyles = {
     justifyContent: "center",
     whiteSpace: "nowrap"
   },
-  // Gold highlighted state for the active tab
   buttonActive: {
     backgroundColor: "rgba(244, 201, 107, 0.14)",
     borderColor: "#f4c96b",
     color: "#f4c96b",
     boxShadow: "0 0 8px rgba(244, 201, 107, 0.25)"
   },
-  // Subtle red state for the logout button
   buttonLogout: {
     backgroundColor: "rgba(255, 77, 77, 0.08)",
     borderColor: "#6a3338",
@@ -90,7 +87,7 @@ const navbarStyles = {
 
 export default function Navbar({ searchProps = {}, showSearch = true, actions = [], userName }) {
   const navigate = useNavigate();
-  const location = useLocation(); // Gets the current URL path
+  const location = useLocation();
   const [localSearch, setLocalSearch] = useState("");
   const searchValue = searchProps.value ?? localSearch;
   const handleSearchChange = searchProps.onChange ?? setLocalSearch;
@@ -105,11 +102,9 @@ export default function Navbar({ searchProps = {}, showSearch = true, actions = 
     navigate(query ? `/search?query=${encodeURIComponent(query)}` : "/search");
   }
 
-  // Helper to figure out if a button should be highlighted based on the current URL
   function checkIsActive(label) {
     const currentPath = location.pathname.toLowerCase();
     
-    // Account maps to /profile, everything else maps to its own name
     if (label === "Account" && currentPath.includes("/profile")) return true;
     if (label !== "Account" && label !== "Logout" && currentPath.includes(`/${label.toLowerCase()}`)) return true;
     
@@ -142,7 +137,6 @@ export default function Navbar({ searchProps = {}, showSearch = true, actions = 
           const isActive = checkIsActive(label);
           const isLogout = label === "Logout";
 
-          // Dynamically combine styles based on the button's purpose
           const combinedStyle = {
             ...navbarStyles.button,
             ...(isActive ? navbarStyles.buttonActive : {}),
@@ -160,12 +154,23 @@ export default function Navbar({ searchProps = {}, showSearch = true, actions = 
             </button>
           );
         })}
+        
         {userName && (
-          <div style={navbarStyles.userInfo}>
+          <div 
+            style={{ ...navbarStyles.userInfo, cursor: "pointer" }}
+            onClick={() => navigate("/profile")}
+            title="Go to Account Settings"
+          >
             <div style={navbarStyles.avatar}>
               <User size={16} />
             </div>
-            <span>{userName}</span>
+            <span
+              style={{ textDecoration: "underline transparent", transition: "text-decoration 0.2s" }}
+              onMouseOver={(e) => e.currentTarget.style.textDecoration = "underline"}
+              onMouseOut={(e) => e.currentTarget.style.textDecoration = "underline transparent"}
+            >
+              {userName}
+            </span>
           </div>
         )}
       </div>
