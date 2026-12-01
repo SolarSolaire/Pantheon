@@ -1,27 +1,24 @@
 // server.js
 const express = require('express');
+const session = require('express-session');
 const cors = require('cors');
-
-// Import all route modules based on your src/routes/ structure
 const authRoutes = require('./src/routes/authRoutes');
-const movieRoutes = require('./src/routes/movieRoutes');
-const userDataRoutes = require('./src/routes/userDataRoutes');
 
 const app = express();
 
-const FRONTEND_URL = process.env.FRONTEND_URL || 'https://pantheon-movies.vercel.app';
-
-app.use(cors({ origin: FRONTEND_URL, credentials: true }));
+// checks if middleware configuration allows credentials from frontend
+app.use(cors({ origin: 'http://localhost:5173', credentials: true }));
 app.use(express.json());
+app.use(session({
+    secret: 'your-super-secret-key',
+    resave: false,
+    saveUninitialized: false,
+    cookie: { secure: false, httpOnly: true, maxAge: 24 * 60 * 60 * 1000 }
+}));
 
-// Mount all routes to expose them to Vercel
+// mounts auth routes under /api/auth
 app.use('/api/auth', authRoutes);
-app.use('/api/movies', movieRoutes);
-app.use('/api/user-data', userDataRoutes);
 
-// Optional: Keep a root route so you can easily check if the API is awake
-app.get('/', (req, res) => {
-    res.json({ message: "Pantheon API is running!" });
+app.listen(5000, () => {
+    console.log('Server running on port 5000');
 });
-
-module.exports = app;

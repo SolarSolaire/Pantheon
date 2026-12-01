@@ -21,7 +21,7 @@ router.get('/:personId', async (req, res) => {
     return res.status(400).json({ message: 'A valid person ID is required.' });
   }
   try {
-    res.json({ person: await tmdbService.getPersonDetails(personId) });
+    res.json({ person: await tmdbService.getPersonProfile(personId) });
   } catch (error) {
     console.error(`TMDB details request failed for person ${personId}:`, error.message);
     res.status(error.status || 502).json({

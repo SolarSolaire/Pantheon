@@ -39,7 +39,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 32px 12px 12px;
+  padding: 14px 12px 12px;
   overflow: hidden;
   background: rgba(16, 16, 20, 0.78);
   opacity: 0;
@@ -58,21 +58,31 @@
   line-height: 1.35;
 }
 
-.person-card-description {
-  display: -webkit-box;
+.person-card-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
   overflow: hidden;
-  color: #e1dee6;
+  color: #f5f3ef;
   font-size: 0.76rem;
-  line-height: 1.4;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 7;
+  font-weight: 600;
+  line-height: 1.3;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  overflow-wrap: anywhere;
+}
+
+.person-card-facts li {
+  display: block;
+  list-style: none;
 }
 
 .person-card-known-for {
-  margin-top: auto;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
   overflow: hidden;
-  color: #c7c3ce;
-  font-size: 0.72rem;
 }
 
 .home-movie-carousel-edge-shade {
@@ -142,9 +152,11 @@
   min-width: 0;
   /* Makes the sidebar stick to the screen as you scroll down the movies */
   position: sticky;
-  top: 96px; 
+  top: 96px;
+  /* Pulls the resting position (73px navbar + 42px padding = 115px) up to the 96px stick point so nothing shifts at the top */
+  margin-top: -19px;
   /* Limits height to the viewport so the inside can scroll */
-  max-height: calc(100vh - 96px); 
+  max-height: calc(100vh - 96px);
   display: flex;
   flex-direction: column;
 }

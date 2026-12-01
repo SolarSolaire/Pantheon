@@ -31,6 +31,7 @@ async function mapWithConcurrency(values, concurrency, callback) {
 class TMDBService {
   constructor() {
     this.searchDetailsCache = new Map();
+    this.personDetailsCache = new Map();
   }
 
   getApiKey() {
@@ -140,11 +141,114 @@ class TMDBService {
   }
 
   async getTrendingPeople(page = 1) {
-    return this.request('/trending/person/week', { page });
+    const trending = await this.request('/trending/person/week', { page });
+    const extraPages = await Promise.all(
+      [page + 1, page + 2, page + 3].map((nextPage) =>
+        this.request('/trending/person/week', { page: nextPage }).catch(() => ({
+          results: []
+        }))
+      )
+    );
+    const people = [trending, ...extraPages].flatMap((data) => data.results || []);
+    const details = await mapWithConcurrency(people, 5, (person) =>
+      this.getCachedPersonDetails(person.id).catch(() => null)
+    );
+
+    const usCredits = (person) =>
+      (person.known_for || []).filter((title) => title.original_language === 'en');
+    const ranked = people
+      .map((person, index) => ({ person, index, details: details[index] }))
+      .filter(({ person }) =>
+        usCredits(person).some((title) => title.vote_count >= 1000)
+      )
+      .map(({ person, index, details: info }) => {
+        const hasBiography = Boolean(info?.biography?.trim());
+        const credits = usCredits(person);
+        const majorUSReleases = credits.filter(
+          (title) => title.vote_count >= 5000
+        ).length;
+        return {
+          person: { ...person, known_for: credits },
+          index,
+          score: majorUSReleases * 5 + (hasBiography ? 2 : 0)
+        };
+      });
+    ranked.sort((a, b) => b.score - a.score || a.index - b.index);
+
+    return { ...trending, results: ranked.map(({ person }) => person) };
+  }
+
+  async getCachedPersonDetails(personId) {
+    const cached = this.personDetailsCache.get(personId);
+    if (cached && cached.expiresAt > Date.now()) return cached.promise;
+
+    const promise = this.getPersonDetails(personId);
+    this.personDetailsCache.set(personId, {
+      promise,
+      expiresAt: Date.now() + 24 * 60 * 60 * 1000
+    });
+    if (this.personDetailsCache.size > 500) {
+      this.personDetailsCache.delete(this.personDetailsCache.keys().next().value);
+    }
+    promise.catch(() => {
+      if (this.personDetailsCache.get(personId)?.promise === promise) {
+        this.personDetailsCache.delete(personId);
+      }
+    });
+    return promise;
   }
 
   async getPersonDetails(personId) {
     return this.request(`/person/${personId}`);
+  }
+
+  async getPersonProfile(personId) {
+    const [person, credits] = await Promise.all([
+      this.getPersonDetails(personId),
+      this.request(`/person/${personId}/movie_credits`)
+    ]);
+    const allCredits = [
+      ...(credits.cast || []),
+      ...(credits.crew || []).filter((credit) => credit.job === 'Director')
+    ];
+    const countByDepartment = (credits, getDepartment) => {
+      const idsByDepartment = {};
+      credits.forEach((credit) => {
+        const department = getDepartment(credit);
+        (idsByDepartment[department] ||= new Set()).add(credit.id);
+      });
+      return idsByDepartment;
+    };
+    const idsByDepartment = countByDepartment(
+      [
+        ...(credits.cast || []).map((credit) => ({ ...credit, department: 'Acting' })),
+        ...(credits.crew || [])
+      ],
+      (credit) => credit.department
+    );
+    const creditCounts = Object.fromEntries(
+      ['Acting', 'Directing', 'Writing', 'Production']
+        .filter((department) => idsByDepartment[department]?.size)
+        .map((department) => [department, idsByDepartment[department].size])
+    );
+    const today = new Date().toISOString().slice(0, 10);
+    const latestFilm = allCredits
+      .filter(
+        (credit) =>
+          credit.release_date &&
+          credit.release_date <= today &&
+          credit.original_language === 'en' &&
+          credit.vote_count >= 10
+      )
+      .sort((a, b) => b.release_date.localeCompare(a.release_date))[0];
+
+    return {
+      ...person,
+      credit_counts: creditCounts,
+      latest_film: latestFilm
+        ? { title: latestFilm.title, year: latestFilm.release_date.slice(0, 4) }
+        : null
+    };
   }
 
   async getPopularTitles(page = 1) {

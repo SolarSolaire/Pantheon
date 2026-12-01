@@ -23,6 +23,7 @@ export default function MovieCarousel({
 
   const carouselRef = useRef(null);
   const pendingEndArrowRef = useRef(null);
+  const animationRef = useRef(null);
   const [nearbyArrow, setNearbyArrow] = useState(null);
   const [edgeInset, setEdgeInset] = useState(40);
   const [scrollEdges, setScrollEdges] = useState({
@@ -41,6 +42,7 @@ export default function MovieCarousel({
     const frame = carousel.parentElement;
     const reviewPanel = document.querySelector(".recent-reviews");
     let resizeFrame = null;
+    let settleTimer = null;
     let previousInset = edgeInset;
 
     function updateScrollEdges() {
@@ -54,6 +56,11 @@ export default function MovieCarousel({
       ) {
         pendingEndArrowRef.current = null;
       }
+      // A scroll that is interrupted or never completes must not leave an arrow suppressed
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(() => {
+        pendingEndArrowRef.current = null;
+      }, 200);
       setLeftFadeOpacity(fadeOpacity);
       setScrollEdges((previous) =>
         previous.left === left && previous.right === right
@@ -126,6 +133,13 @@ export default function MovieCarousel({
       updateReviewPanelCoverage();
     }
 
+    function cancelScrollAnimation() {
+      const animation = animationRef.current;
+      if (!animation) return;
+      cancelAnimationFrame(animation.frame);
+      animation.cancel();
+    }
+
     updateEdgeInset();
     const resizeObserver = new ResizeObserver(() => {
       updateEdgeInset();
@@ -135,11 +149,17 @@ export default function MovieCarousel({
     if (reviewPanel) resizeObserver.observe(reviewPanel);
     window.addEventListener("resize", updateEdgeInset);
     carousel.addEventListener("scroll", updateScrollEdges, { passive: true });
+    carousel.addEventListener("wheel", cancelScrollAnimation, { passive: true });
+    carousel.addEventListener("touchstart", cancelScrollAnimation, { passive: true });
     return () => {
+      cancelScrollAnimation();
       resizeObserver.disconnect();
       window.removeEventListener("resize", updateEdgeInset);
       carousel.removeEventListener("scroll", updateScrollEdges);
+      carousel.removeEventListener("wheel", cancelScrollAnimation);
+      carousel.removeEventListener("touchstart", cancelScrollAnimation);
       cancelAnimationFrame(resizeFrame);
+      clearTimeout(settleTimer);
     };
   }, [itemCount, reviewPanelOpen]);
 
@@ -183,18 +203,54 @@ export default function MovieCarousel({
         ? 0
         : targetPosition;
 
-    pendingEndArrowRef.current = isAtCarouselEnd
-      ? "right"
-      : isAtCarouselStart
-        ? "left"
-        : null;
-    if (isAtCarouselEnd || isAtCarouselStart) {
+    const alreadyThere = Math.abs(finalPosition - carousel.scrollLeft) < 1;
+    pendingEndArrowRef.current =
+      alreadyThere || !(isAtCarouselEnd || isAtCarouselStart)
+        ? null
+        : isAtCarouselEnd
+          ? "right"
+          : "left";
+    if (pendingEndArrowRef.current) {
       setNearbyArrow(null);
     }
-    carousel.scrollTo({
-      left: finalPosition,
-      behavior: "smooth"
-    });
+    animateScrollTo(carousel, finalPosition);
+  }
+
+  // Custom animation: native smooth scrolling is cancelled when a card is clicked mid-scroll
+  function animateScrollTo(carousel, target) {
+    cancelAnimationFrame(animationRef.current?.frame);
+    const previous = animationRef.current?.restore ?? {
+      snap: carousel.style.scrollSnapType,
+      behavior: carousel.style.scrollBehavior
+    };
+    carousel.style.scrollSnapType = "none";
+    carousel.style.scrollBehavior = "auto";
+
+    const start = carousel.scrollLeft;
+    const distance = target - start;
+    const duration = Math.min(600, Math.max(250, Math.abs(distance) * 0.5));
+    const startTime = performance.now();
+    const state = { frame: 0, restore: previous };
+    animationRef.current = state;
+
+    function finish() {
+      carousel.style.scrollSnapType = previous.snap;
+      carousel.style.scrollBehavior = previous.behavior;
+      if (animationRef.current === state) animationRef.current = null;
+    }
+    state.cancel = finish;
+
+    function step(now) {
+      const progress = Math.min(1, (now - startTime) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      carousel.scrollLeft = start + distance * eased;
+      if (progress < 1) {
+        state.frame = requestAnimationFrame(step);
+      } else {
+        finish();
+      }
+    }
+    state.frame = requestAnimationFrame(step);
   }
 
   function handlePointerMove(event) {

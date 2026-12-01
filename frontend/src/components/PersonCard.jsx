@@ -1,25 +1,73 @@
 import React, { useEffect, useState } from "react";
 import { fetchPersonDetails } from "../api/tmdb";
 
+function getAge(birthday, deathday) {
+  const birth = new Date(`${birthday}T00:00:00`);
+  const end = deathday ? new Date(`${deathday}T00:00:00`) : new Date();
+  if (Number.isNaN(birth.getTime()) || Number.isNaN(end.getTime())) return null;
+  let age = end.getFullYear() - birth.getFullYear();
+  const hadBirthday =
+    end.getMonth() > birth.getMonth() ||
+    (end.getMonth() === birth.getMonth() && end.getDate() >= birth.getDate());
+  if (!hadBirthday) age -= 1;
+  return age < 0 ? null : age;
+}
+
+const CREDIT_LABELS = {
+  Acting: "Actor",
+  Directing: "Director",
+  Writing: "Writer",
+  Production: "Producer"
+};
+
+function getBornLabel(person) {
+  const birth = new Date(`${person.birthday}T00:00:00`);
+  if (!person.birthday || Number.isNaN(birth.getTime())) return "";
+
+  const date = birth.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric"
+  });
+  const age = getAge(person.birthday, person.deathday);
+  const ageLabel =
+    age === null ? "" : person.deathday ? ` (died at ${age})` : ` (age ${age})`;
+  return `Born: ${date}${ageLabel}`;
+}
+
+function getCreditsLabel(creditCounts = {}) {
+  const parts = Object.entries(creditCounts)
+    .sort((a, b) => b[1] - a[1])
+    .map(([department, count]) => `${count} ${CREDIT_LABELS[department]}`);
+  return parts.length ? `Credits: ${parts.join(", ")}` : "";
+}
+
 export default function PersonCard({ person }) {
   const [requested, setRequested] = useState(false);
-  const [details, setDetails] = useState({ status: "idle", biography: "" });
+  const [details, setDetails] = useState({ status: "idle", facts: [] });
 
   useEffect(() => {
     if (!requested) return undefined;
 
     const controller = new AbortController();
-    setDetails({ status: "loading", biography: "" });
+    setDetails({ status: "loading", facts: [] });
     fetchPersonDetails(person.id, controller.signal)
       .then((result) => {
-        if (!controller.signal.aborted) {
-          setDetails({ status: "loaded", biography: result.biography || "" });
-        }
+        if (controller.signal.aborted) return;
+        const facts = [
+          getBornLabel(result),
+          result.place_of_birth || "",
+          getCreditsLabel(result.credit_counts),
+          result.latest_film
+            ? `Latest film: ${result.latest_film.title} (${result.latest_film.year})`
+            : ""
+        ].filter(Boolean);
+        setDetails({ status: "loaded", facts });
       })
       .catch((error) => {
         if (!controller.signal.aborted) {
           console.error(`Could not load details for person ${person.id}:`, error);
-          setDetails({ status: "error", biography: "" });
+          setDetails({ status: "error", facts: [] });
         }
       });
     return () => controller.abort();
@@ -51,14 +99,18 @@ export default function PersonCard({ person }) {
       <div className="person-card-placeholder">Photo unavailable</div>
       <div className="person-card-overlay">
         <div className="person-card-name">{person.name}</div>
-        <div className="person-card-description">
-          {details.status === "error"
-            ? "Biography unavailable."
-            : details.status !== "loaded"
-              ? "Loading biography..."
-              : details.biography || "No biography available."}
-        </div>
-        {knownFor && <div className="person-card-known-for">Known for: {knownFor}</div>}
+        <ul className="person-card-facts">
+          {details.status === "error" && <li>Details unavailable.</li>}
+          {details.status === "loading" && <li>Loading...</li>}
+          {details.facts.map((fact) => (
+            <li key={fact}>{fact}</li>
+          ))}
+          {knownFor && (
+            <li>
+              <span className="person-card-known-for">Known for: {knownFor}</span>
+            </li>
+          )}
+        </ul>
       </div>
     </article>
   );
