@@ -2,10 +2,10 @@
 const express = require('express');
 const cors = require('cors');
 
-// Import all route modules based on your src/routes/ structure
 const authRoutes = require('./src/routes/authRoutes');
 const movieRoutes = require('./src/routes/movieRoutes');
 const userDataRoutes = require('./src/routes/userDataRoutes');
+const peopleRoutes = require('./src/routes/peopleRoutes');
 
 const app = express();
 
@@ -18,8 +18,8 @@ app.use(express.json());
 app.use('/api/auth', authRoutes);
 app.use('/api/movies', movieRoutes);
 app.use('/api/user-data', userDataRoutes);
+app.use('/api/people', peopleRoutes);
 
-// Optional: Keep a root route so you can easily check if the API is awake
 app.get('/', (req, res) => {
     res.json({ message: "Pantheon API is running!" });
 });
