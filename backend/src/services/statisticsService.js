@@ -46,17 +46,16 @@ class StatisticsService {
   }
 
   async getStatistics(userId) {
-    const [moviesWatched, averageRating, ratingSummary, reviewCount, totalWatchTimeMinutes] =
-      await Promise.all([
-        this.calculateMoviesWatched(userId),
-        this.calculateAverageRating(userId),
-        this.getRatingSummary(userId),
-        db.query(
-          'SELECT COUNT(*)::integer AS count FROM user_feedback WHERE user_id = $1 AND review_text IS NOT NULL',
-          [userId]
-        ),
-        this.calculateTotalWatchTime(userId)
-      ]);
+    const moviesWatched = await this.calculateMoviesWatched(userId);
+    const averageRating = await this.calculateAverageRating(userId);
+    const ratingSummary = await this.getRatingSummary(userId);
+    
+    const reviewCount = await db.query(
+      'SELECT COUNT(*)::integer AS count FROM user_feedback WHERE user_id = $1 AND review_text IS NOT NULL',
+      [userId]
+    );
+    
+    const totalWatchTimeMinutes = await this.calculateTotalWatchTime(userId);
       
     return {
       moviesWatched,

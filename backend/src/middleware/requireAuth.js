@@ -1,5 +1,4 @@
 const jwt = require('jsonwebtoken');
-const db = require('../config/db');
 
 module.exports = async function requireAuth(req, res, next) {
   const authorization = req.get('authorization') || '';
@@ -32,21 +31,6 @@ module.exports = async function requireAuth(req, res, next) {
     return res.status(401).json({ message: 'The authentication token is invalid.' });
   }
 
-  try {
-    const result = await db.query(
-      `SELECT 1
-       FROM auth_sessions
-       WHERE session_id = $1 AND user_id = $2
-         AND revoked_at IS NULL AND expires_at > CURRENT_TIMESTAMP`,
-      [claims.session_id, claims.user_id]
-    );
-    if (!result.rows.length) {
-      return res.status(401).json({ message: 'The session is invalid or expired.' });
-    }
-
-    req.user = claims;
-    return next();
-  } catch (error) {
-    return next(error);
-  }
+  req.user = claims;
+  return next();
 };
