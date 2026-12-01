@@ -48,7 +48,15 @@ export default function Search() {
     handleToggleWatched
   } = useUserWatchlist();
   const [isSignedIn, setIsSignedIn] = useState(isAuthenticated);
-  const [currentUser, setCurrentUser] = useState(null); // Added currentUser state
+  // Read from localStorage instantly on the very first render
+  const [currentUser, setCurrentUser] = useState(() => {
+    try {
+      const cachedUser = localStorage.getItem("pantheon_user");
+      return cachedUser ? JSON.parse(cachedUser) : null;
+    } catch (error) {
+      return null;
+    }
+  });
   const [movies, setMovies] = useState([]);
   const [moviesLoading, setMoviesLoading] = useState(true);
   const [moviesError, setMoviesError] = useState("");
@@ -60,10 +68,12 @@ export default function Search() {
   // Added effect to fetch user profile when signed in
   useEffect(() => {
     const loadUser = async () => {
-      if (isAuthenticated()) {
+      if (redirectIfSignedOut()) {
         try {
           const profile = await fetchUserProfile();
           setCurrentUser(profile);
+          // Keep the cache fresh so the next refresh is instant
+          localStorage.setItem("pantheon_user", JSON.stringify(profile));
         } catch (error) {
           console.error("Failed to load user profile:", error);
         }
@@ -165,6 +175,7 @@ export default function Search() {
         actions={[
           { label: "Home", onClick: () => navigate("/home") },
           { label: "Watchlist", onClick: () => navigate("/watchlist") },
+          { label: "Watched", onClick: () => navigate("/watched") },
           { label: "Reviews", onClick: () => navigate("/reviews") },
           { label: "Account", onClick: () => navigate("/profile") },
           { label: "Logout", onClick: handleAuthAction }

@@ -65,8 +65,15 @@ const watchlistStyles = {
 
 export default function Watchlist() {
   const navigate = useNavigate();
-  // New state to hold the current user's profile data
-  const [currentUser, setCurrentUser] = useState(null);
+  // Read from localStorage instantly on the very first render
+  const [currentUser, setCurrentUser] = useState(() => {
+    try {
+      const cachedUser = localStorage.getItem("pantheon_user");
+      return cachedUser ? JSON.parse(cachedUser) : null;
+    } catch (error) {
+      return null;
+    }
+  });
   
   const [search, setSearch] = useState("");
   const [removedMovies, setRemovedMovies] = useState({});
@@ -104,6 +111,8 @@ export default function Watchlist() {
         try {
           const profile = await fetchUserProfile();
           setCurrentUser(profile);
+          // Keep the cache fresh so the next refresh is instant
+          localStorage.setItem("pantheon_user", JSON.stringify(profile));
         } catch (error) {
           console.error("Failed to load user profile:", error);
         }
@@ -197,6 +206,7 @@ export default function Watchlist() {
         actions={[
           { label: "Home", onClick: () => navigate("/home") },
           { label: "Watchlist", onClick: () => navigate("/watchlist") },
+          { label: "Watched", onClick: () => navigate("/watched") },
           { label: "Reviews", onClick: () => navigate("/reviews") },
           { label: "Account", onClick: () => navigate("/profile") },
           { label: "Logout", onClick: handleAuthAction }
