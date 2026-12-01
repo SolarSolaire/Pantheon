@@ -5,10 +5,13 @@ import styles from "../styles.jsx";
 
 export default function MovieCarousel({
   label,
-  movies,
+  movies = [],
+  children,
   reviewPanelOpen,
   userRatings,
   userTitles,
+  titleActionErrors,
+  ratingActionErrors,
   reviewedMovieIds,
   onSelect,
   onToggleWatchlist,
@@ -28,6 +31,7 @@ export default function MovieCarousel({
   });
   const [leftFadeOpacity, setLeftFadeOpacity] = useState(0);
   const [reviewPanelCoversArrow, setReviewPanelCoversArrow] = useState(false);
+  const itemCount = children ? React.Children.count(children) : movies.length;
 
   useLayoutEffect(() => {
     const carousel = carouselRef.current;
@@ -137,7 +141,7 @@ export default function MovieCarousel({
       carousel.removeEventListener("scroll", updateScrollEdges);
       cancelAnimationFrame(resizeFrame);
     };
-  }, [movies.length, reviewPanelOpen]);
+  }, [itemCount, reviewPanelOpen]);
 
   function scrollByCard(direction) {
     const carousel = carouselRef.current;
@@ -228,11 +232,26 @@ export default function MovieCarousel({
       onMouseMove={handlePointerMove}
       onMouseLeave={() => setNearbyArrow(null)}
     >
-      <MovieGrid
+      {children ? (
+        <div
+          ref={carouselRef}
+          style={{
+            ...styles.shared.grid,
+            ...styles.home.carousel,
+            padding: "12px",
+            paddingLeft: "calc(12px + var(--home-horizontal-gutter))",
+            scrollPadding: `8px ${edgeInset}px`
+          }}
+        >
+          {children}
+        </div>
+      ) : <MovieGrid
         gridRef={carouselRef}
         movies={movies}
         userRatings={userRatings}
         userTitles={userTitles}
+        titleActionErrors={titleActionErrors}
+        ratingActionErrors={ratingActionErrors}
         reviewedMovieIds={reviewedMovieIds}
         onSelect={onSelect}
         onToggleWatchlist={onToggleWatchlist}
@@ -246,7 +265,7 @@ export default function MovieCarousel({
           paddingLeft: "calc(12px + var(--home-horizontal-gutter))",
           scrollPadding: `8px ${edgeInset}px`
         }}
-      />
+      />}
       <div
         aria-hidden="true"
         className="home-movie-carousel-edge-shade is-left"
@@ -262,7 +281,7 @@ export default function MovieCarousel({
         {nearbyArrow === "left" && scrollEdges.left && (
           <button
             type="button"
-            aria-label={`Previous ${label.toLowerCase()} movie`}
+            aria-label={`Previous ${label.toLowerCase()} ${children ? "items" : "movie"}`}
             onClick={() => scrollByCard(-1)}
             style={{ ...styles.home.carouselArrow, ...styles.home.carouselArrowLeft }}
           >
@@ -273,7 +292,7 @@ export default function MovieCarousel({
           scrollEdges.right && (
             <button
               type="button"
-              aria-label={`Next ${label.toLowerCase()} movie`}
+              aria-label={`Next ${label.toLowerCase()} ${children ? "items" : "movie"}`}
               onClick={() => scrollByCard(1)}
               style={{
                 ...styles.home.carouselArrow,

@@ -58,13 +58,14 @@ export default function Watched() {
   const navigate = useNavigate();
   const [removedMovies, setRemovedMovies] = useState({});
   const [movieOrder, setMovieOrder] = useState([]);
-  const { userRatings, ratingsError, handleSaveRating, handleClearRating } =
+  const { userRatings, ratingsError, ratingActionErrors, handleSaveRating, handleClearRating } =
     useUserRatings();
   const {
     userTitles,
     reviewedMovieIds,
     markMovieReviewed,
     watchlistError,
+    titleActionErrors,
     watchlistLoading,
     handleToggleWatchlist,
     handleToggleWatched
@@ -100,23 +101,36 @@ export default function Watched() {
       (orderById.get(String(second.id)) ?? Number.MAX_SAFE_INTEGER)
   );
 
-  async function removeFromWatched(movie) {
-    if (await handleToggleWatched(movie)) {
-      setRemovedMovies((previous) => ({
-        ...previous,
-        [String(movie.id)]: movie
-      }));
-    }
-  }
-
-  async function undoRemoval(movie) {
-    if (await handleToggleWatched(movie)) {
+  async function removeFromWatched(movie, options) {
+    setRemovedMovies((previous) => ({
+      ...previous,
+      [String(movie.id)]: movie
+    }));
+    const updated = await handleToggleWatched(movie, options);
+    if (!updated) {
       setRemovedMovies((previous) => {
         const next = { ...previous };
         delete next[String(movie.id)];
         return next;
       });
     }
+    return updated;
+  }
+
+  async function undoRemoval(movie, options) {
+    setRemovedMovies((previous) => {
+      const next = { ...previous };
+      delete next[String(movie.id)];
+      return next;
+    });
+    const updated = await handleToggleWatched(movie, options);
+    if (!updated) {
+      setRemovedMovies((previous) => ({
+        ...previous,
+        [String(movie.id)]: movie
+      }));
+    }
+    return updated;
   }
 
   async function handleLogout() {
@@ -163,6 +177,8 @@ export default function Watched() {
             movies={movies}
             userRatings={userRatings}
             userTitles={userTitles}
+            titleActionErrors={titleActionErrors}
+            ratingActionErrors={ratingActionErrors}
             reviewedMovieIds={reviewedMovieIds}
             onReviewSaved={markMovieReviewed}
             onToggleWatchlist={handleToggleWatchlist}

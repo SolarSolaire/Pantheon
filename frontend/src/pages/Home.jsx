@@ -5,11 +5,13 @@ import { fetchRecentReviews, fetchUserProfile, logoutUser } from "../api/userDat
 import useUserRatings from "../hooks/useUserRatings";
 import useUserWatchlist from "../hooks/useUserWatchlist";
 import MovieCarousel from "../components/MovieCarousel";
+import PersonCard from "../components/PersonCard";
 import Navbar from "../components/Navbar";
 import RecentReviews from "../components/RecentReviews";
 import {
   fetchNowPlayingMovies,
   fetchTrendingMovies,
+  fetchTrendingPeople,
   fetchUpcomingMovies,
   searchMovies
 } from "../api/tmdb";
@@ -24,7 +26,7 @@ const HOME_SECTIONS = [
 
 function getTmdbErrorMessage(error, fallback) {
   if (error.response?.data?.message) return error.response.data.message;
-  if (error.response?.status) return `Movie request failed: ${error.response.status}`;
+  if (error.response?.status) return `TMDB request failed: ${error.response.status}`;
   return error.message || fallback;
 }
 
@@ -41,13 +43,17 @@ export default function Home() {
       ])
     )
   );
-  const { userRatings, ratingsError, handleSaveRating, handleClearRating } =
+  const [peopleSection, setPeopleSection] = useState({
+    people: [], loading: true, error: ""
+  });
+  const { userRatings, ratingsError, ratingActionErrors, handleSaveRating, handleClearRating } =
     useUserRatings();
   const {
     userTitles,
     reviewedMovieIds,
     markMovieReviewed,
     watchlistError,
+    titleActionErrors,
     handleToggleWatchlist,
     handleToggleWatched
   } = useUserWatchlist();
@@ -103,6 +109,22 @@ export default function Home() {
 
   useEffect(() => {
     const controller = new AbortController();
+
+    fetchTrendingPeople(controller.signal)
+      .then((people) => {
+        if (!controller.signal.aborted) {
+          setPeopleSection({ people, loading: false, error: "" });
+        }
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          setPeopleSection({
+            people: [],
+            loading: false,
+            error: getTmdbErrorMessage(error, "Failed to load trending people.")
+          });
+        }
+      });
 
     HOME_SECTIONS.forEach(async ({ key, fetchMovies }) => {
       try {
@@ -285,6 +307,8 @@ export default function Home() {
                         reviewPanelOpen={!recentReviewsHidden}
                         userRatings={userRatings}
                         userTitles={userTitles}
+                        titleActionErrors={titleActionErrors}
+                        ratingActionErrors={ratingActionErrors}
                         reviewedMovieIds={reviewedMovieIds}
                         onReviewSaved={markMovieReviewed}
                         onToggleWatchlist={handleToggleWatchlist}
@@ -303,6 +327,28 @@ export default function Home() {
                 </section>
               );
             })}
+            <section style={styles.home.movieSection}>
+              <h2 style={styles.home.sectionTitle}>Trending People</h2>
+              {peopleSection.loading && (
+                <div style={styles.home.statusMessage}>Loading trending people...</div>
+              )}
+              {!peopleSection.loading && peopleSection.error && (
+                <div style={{ ...styles.home.statusMessage, ...styles.home.errorMessage }}>
+                  {peopleSection.error}
+                </div>
+              )}
+              {!peopleSection.loading && !peopleSection.error && (
+                peopleSection.people.length > 0 ? (
+                  <MovieCarousel label="Trending people" reviewPanelOpen={!recentReviewsHidden}>
+                    {peopleSection.people.map((person) => (
+                      <PersonCard key={person.id} person={person} />
+                    ))}
+                  </MovieCarousel>
+                ) : (
+                  <div style={styles.home.statusMessage}>No trending people available.</div>
+                )
+              )}
+            </section>
           </div>
           <RecentReviews
             reviews={recentReviews}

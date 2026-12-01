@@ -36,13 +36,14 @@ export default function Search() {
   const [searchQuery, setSearchQuery] = useState(() => searchParams.get("query") || "");
   const [selectedGenre, setSelectedGenre] = useState("All");
   const [sortBy, setSortBy] = useState("rating-desc");
-  const { userRatings, ratingsError, handleSaveRating, handleClearRating } =
+  const { userRatings, ratingsError, ratingActionErrors, handleSaveRating, handleClearRating } =
     useUserRatings();
   const {
     userTitles,
     reviewedMovieIds,
     markMovieReviewed,
     watchlistError,
+    titleActionErrors,
     handleToggleWatchlist,
     handleToggleWatched
   } = useUserWatchlist();
@@ -274,6 +275,8 @@ export default function Search() {
             movies={filteredMovies}
             userRatings={userRatings}
             userTitles={userTitles}
+            titleActionErrors={titleActionErrors}
+            ratingActionErrors={ratingActionErrors}
             reviewedMovieIds={reviewedMovieIds}
             onReviewSaved={markMovieReviewed}
             onToggleWatchlist={handleToggleWatchlist}

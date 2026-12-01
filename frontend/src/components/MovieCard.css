@@ -51,10 +51,23 @@
 
 .movie-card-wrap:hover .movie-card-control-row,
 .movie-card-control-row.is-open,
-.movie-card-control-row:focus-within {
+.movie-card-control-row:has(:focus-visible) {
   opacity: 1;
   transform: translateY(0);
   pointer-events: auto;
+}
+
+.movie-card-action-errors {
+  margin-top: 8px;
+  padding: 8px;
+  border: 1px solid #6a3338;
+  border-radius: 8px;
+  background: #2e1a1c;
+  color: #ffb4b4;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  cursor: default;
 }
 
 .movie-card-review-prompt {

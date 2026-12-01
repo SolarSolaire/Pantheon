@@ -3,6 +3,78 @@
   margin-left: calc(-1 * var(--home-horizontal-gutter));
 }
 
+.person-card {
+  position: relative;
+  min-width: 0;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  scroll-snap-align: start;
+  border: 1px solid #2b2931;
+  border-radius: 13px;
+  background: #25232b;
+}
+
+.person-card img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 1;
+}
+
+.person-card-placeholder {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  padding: 12px;
+  color: #aaa7b2;
+  text-align: center;
+}
+
+.person-card-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 32px 12px 12px;
+  overflow: hidden;
+  background: rgba(16, 16, 20, 0.78);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.person-card:hover .person-card-overlay,
+.person-card:focus .person-card-overlay {
+  opacity: 1;
+}
+
+.person-card-name {
+  color: #f5f3ef;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.person-card-description {
+  display: -webkit-box;
+  overflow: hidden;
+  color: #e1dee6;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 7;
+}
+
+.person-card-known-for {
+  margin-top: auto;
+  overflow: hidden;
+  color: #c7c3ce;
+  font-size: 0.72rem;
+}
+
 .home-movie-carousel-edge-shade {
   position: absolute;
   top: 0;
@@ -29,7 +101,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-movie-carousel-edge-shade {
+  .home-movie-carousel-edge-shade,
+  .person-card-overlay {
     transition: none;
   }
 }
@@ -42,6 +115,7 @@
   grid-template-columns: minmax(0, 1fr) var(--recent-reviews-width);
   gap: var(--home-horizontal-gutter);
   align-items: start;
+  margin-bottom: -70px;
 }
 
 /* If the screen gets too small, stack them vertically */
@@ -56,7 +130,9 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 8px;
+  /* Extends the sticky sidebar's range over the page's bottom padding so it doesn't shift up at the end of the page */
+  padding-bottom: 70px;
 }
 
 /* --- RECENT REVIEWS VERTICAL SIDEBAR --- */
@@ -68,7 +144,7 @@
   position: sticky;
   top: 96px; 
   /* Limits height to the viewport so the inside can scroll */
-  max-height: calc(100vh - 120px); 
+  max-height: calc(100vh - 96px); 
   display: flex;
   flex-direction: column;
 }
@@ -91,6 +167,7 @@
   gap: 10px;
   overflow-y: auto;
   padding-right: 8px;
+  min-height: 0;
 }
 
 /* Hides the scrollbar background but keeps the thumb */

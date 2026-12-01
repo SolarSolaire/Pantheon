@@ -162,6 +162,7 @@ export default function ReviewComposerDialog({
   const [isClosing, setIsClosing] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
   const closeTimerRef = useRef(null);
+  const ratingRequestRef = useRef(0);
   const [reviewText, setReviewText] = useState(initialReview ?? "");
   const [reviewLoaded, setReviewLoaded] = useState(initialReview !== undefined);
   const [reviewLoadError, setReviewLoadError] = useState("");
@@ -339,21 +340,27 @@ export default function ReviewComposerDialog({
                   onBlur={() => setHoveredRating(0)}
                   onClick={async () => {
                     const previousRating = rating;
+                    const requestId = ++ratingRequestRef.current;
                     if (starRating === previousRating) {
                       if (!onClearRating) return;
+                      setRating(0);
+                      setHoveredRating(0);
+                      setError("");
                       try {
                         const cleared = await onClearRating(movie);
                         if (cleared === false) {
-                          setError("Could not clear your rating.");
+                          if (ratingRequestRef.current === requestId) {
+                            setError("Could not clear your rating.");
+                          }
                           return;
                         }
-                        setRating(0);
-                        setHoveredRating(0);
-                        setError("");
                       } catch (ratingError) {
-                        setError(
-                          ratingError.message || "Could not clear your rating."
-                        );
+                        if (ratingRequestRef.current === requestId) {
+                          setRating(previousRating);
+                          setError(
+                            ratingError.message || "Could not clear your rating."
+                          );
+                        }
                       }
                       return;
                     }
@@ -365,21 +372,27 @@ export default function ReviewComposerDialog({
                         starRating.toFixed(1)
                       );
                       if (saved === false) {
-                        setRating(previousRating);
-                        setError("Could not save your rating.");
+                        if (ratingRequestRef.current === requestId) {
+                          setError("Could not save your rating.");
+                        }
                         return;
                       }
+                      if (ratingRequestRef.current !== requestId) return;
                       const watched = await onMarkWatched?.(movie);
                       if (watched === false) {
-                        setError(
-                          "Rating saved, but could not mark this movie as watched."
-                        );
+                        if (ratingRequestRef.current === requestId) {
+                          setError(
+                            "Rating saved, but could not mark this movie as watched."
+                          );
+                        }
                         return;
                       }
-                      setError("");
+                      if (ratingRequestRef.current === requestId) setError("");
                     } catch (ratingError) {
-                      setRating(previousRating);
-                      setError(ratingError.message || "Could not save your rating.");
+                      if (ratingRequestRef.current === requestId) {
+                        setRating(previousRating);
+                        setError(ratingError.message || "Could not save your rating.");
+                      }
                     }
                   }}
                   style={{

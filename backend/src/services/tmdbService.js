@@ -139,6 +139,14 @@ class TMDBService {
     return this.request('/trending/movie/week', { page });
   }
 
+  async getTrendingPeople(page = 1) {
+    return this.request('/trending/person/week', { page });
+  }
+
+  async getPersonDetails(personId) {
+    return this.request(`/person/${personId}`);
+  }
+
   async getPopularTitles(page = 1) {
     return this.request('/movie/popular', { page });
   }

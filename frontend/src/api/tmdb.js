@@ -24,6 +24,16 @@ export async function fetchTrendingMovies(signal) {
   return fetchMoviesWithFourMore("trending", signal);
 }
 
+export async function fetchTrendingPeople(signal) {
+  const { data } = await api.get("/people/trending", { signal });
+  return data.results || [];
+}
+
+export async function fetchPersonDetails(personId, signal) {
+  const { data } = await api.get(`/people/${personId}`, { signal });
+  return data.person;
+}
+
 export async function fetchPopularMovies(signal) {
   return fetchMovies("popular", signal);
 }

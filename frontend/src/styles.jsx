@@ -246,12 +246,12 @@ const styles = {
   home: {
     // Styles the Home movie section heading.
     sectionTitle: {
-      margin: "8px 0 26px 12px",
+      margin: "8px 0 13px 12px",
       fontSize: "clamp(1.7rem, 3vw, 2.35rem)",
       letterSpacing: "-0.04em"
     },
     movieSection: {
-      marginBottom: "56px"
+      marginBottom: "8px"
     },
     carouselFrame: {
       position: "relative"

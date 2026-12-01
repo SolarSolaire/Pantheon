@@ -42,22 +42,56 @@ function mergeUserTitleStatus(userTitles, movie, status) {
   });
 }
 
-function restoreUserTitle(userTitles, movieId, title, previousIndex) {
-  const nextTitles = userTitles.filter(
-    (item) => String(item.id) !== movieId
-  );
-  if (title) {
-    nextTitles.splice(Math.min(previousIndex, nextTitles.length), 0, title);
-  }
-  return nextTitles;
+function mergeTitleField(userTitles, movie, status, field) {
+  const current = userTitles.find((item) => String(item.id) === String(movie.id));
+  return mergeUserTitleStatus(userTitles, movie, {
+    id: movie.id,
+    in_watchlist: field === "watchlist" ? status.in_watchlist : Boolean(current?.in_watchlist),
+    watched: field === "watched" ? status.watched : Boolean(current?.watched),
+    watched_at: field === "watched" ? status.watched_at : current?.watched_at,
+    added_at: field === "watchlist"
+      ? status.added_at
+      : current?.in_watchlist
+        ? current.added_at
+        : status.added_at ?? current?.added_at
+  });
 }
 
 export default function useUserWatchlist() {
   const [userTitles, setUserTitles] = useState([]);
   const [reviewedMovieIds, setReviewedMovieIds] = useState(() => new Set());
   const [watchlistError, setWatchlistError] = useState("");
+  const [titleActionErrors, setTitleActionErrors] = useState({});
   const [watchlistLoading, setWatchlistLoading] = useState(true);
   const pendingWatchlistIds = useRef(new Set());
+  const pendingWatchedIds = useRef(new Set());
+  const titleRequests = useRef(new Map());
+
+  const setTitleActionError = useCallback((movieId, action, message) => {
+    setTitleActionErrors((previous) => {
+      const errors = { ...previous[movieId] };
+      if (message) errors[action] = message;
+      else delete errors[action];
+      const next = { ...previous };
+      if (Object.keys(errors).length) next[movieId] = errors;
+      else delete next[movieId];
+      return next;
+    });
+  }, []);
+
+  const queueTitleRequest = useCallback(async (movieId, request) => {
+    const previous = titleRequests.current.get(movieId) || Promise.resolve();
+    const result = previous.then(request);
+    const settled = result.then(() => undefined, () => undefined);
+    titleRequests.current.set(movieId, settled);
+    try {
+      return await result;
+    } finally {
+      if (titleRequests.current.get(movieId) === settled) {
+        titleRequests.current.delete(movieId);
+      }
+    }
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -91,15 +125,13 @@ export default function useUserWatchlist() {
     return () => controller.abort();
   }, []);
 
-  const handleToggleWatchlist = useCallback(async (movie) => {
+  const handleToggleWatchlist = useCallback(async (movie, options = {}) => {
     const movieId = String(movie.id);
     if (pendingWatchlistIds.current.has(movieId)) return false;
     pendingWatchlistIds.current.add(movieId);
+    setTitleActionError(movieId, "watchlist", "");
 
-    const previousIndex = userTitles.findIndex(
-      (item) => String(item.id) === movieId
-    );
-    const previousTitle = userTitles[previousIndex];
+    const previousTitle = userTitles.find((item) => String(item.id) === movieId);
     const shouldAddToWatchlist = !previousTitle?.in_watchlist;
     const optimisticStatus = {
       id: movie.id,
@@ -112,82 +144,120 @@ export default function useUserWatchlist() {
     };
 
     setUserTitles((currentTitles) =>
-      mergeUserTitleStatus(currentTitles, movie, optimisticStatus)
+      mergeTitleField(currentTitles, movie, optimisticStatus, "watchlist")
     );
     setWatchlistError("");
 
     try {
-      const updatedStatus = shouldAddToWatchlist
-        ? await addMovieToUserWatchlist(movie)
-        : await removeMovieFromUserWatchlist(movie.id);
+      const updatedStatus = await queueTitleRequest(movieId, () =>
+        shouldAddToWatchlist
+          ? addMovieToUserWatchlist(movie)
+          : removeMovieFromUserWatchlist(movie.id)
+      );
       if (
         updatedStatus?.id == null ||
         String(updatedStatus.id) !== movieId ||
         typeof updatedStatus.in_watchlist !== "boolean" ||
-        typeof updatedStatus.watched !== "boolean"
+        typeof updatedStatus.watched !== "boolean" ||
+        updatedStatus.in_watchlist !== shouldAddToWatchlist
       ) {
         throw new Error("The server returned an invalid watchlist status.");
       }
 
       setUserTitles((currentTitles) =>
-        mergeUserTitleStatus(currentTitles, movie, updatedStatus)
+        mergeTitleField(currentTitles, movie, updatedStatus, "watchlist")
       );
       return true;
     } catch (error) {
       setUserTitles((currentTitles) =>
-        restoreUserTitle(
+        mergeTitleField(
           currentTitles,
-          movieId,
-          previousTitle,
-          previousIndex
+          previousTitle || movie,
+          {
+            in_watchlist: Boolean(previousTitle?.in_watchlist),
+            added_at: previousTitle?.added_at ?? null
+          },
+          "watchlist"
         )
       );
-      setWatchlistError(error.message || "Could not update your watchlist.");
+      const message = error.response?.data?.message || error.message;
+      if (options.inline) {
+        setTitleActionError(movieId, "watchlist", `Watchlist: ${message || "Could not update."}`);
+      } else {
+        setWatchlistError(message || "Could not update your watchlist.");
+      }
       return false;
     } finally {
       pendingWatchlistIds.current.delete(movieId);
     }
-  }, [userTitles]);
+  }, [userTitles, queueTitleRequest, setTitleActionError]);
 
-  const handleToggleWatched = useCallback(async (movie) => {
-    const moviePayload = { ...movie };
-    if (typeof moviePayload.runtime !== 'number' || moviePayload.runtime === 0) {
-      try {
-        const fullDetails = await fetchMovieDetails(movie.id);
-        moviePayload.runtime = fullDetails.runtime || 0;
-      } catch (err) {
-        console.error("Could not fetch missing runtime for stats:", err);
-        moviePayload.runtime = 0;
-      }
-    }
-
-    const userTitle = userTitles.find(
-      (item) => String(item.id) === String(movie.id)
+  const handleToggleWatched = useCallback(async (movie, options = {}) => {
+    const movieId = String(movie.id);
+    if (pendingWatchedIds.current.has(movieId)) return false;
+    pendingWatchedIds.current.add(movieId);
+    setTitleActionError(movieId, "watched", "");
+    const previousTitle = userTitles.find((item) => String(item.id) === movieId);
+    const shouldMarkWatched = !previousTitle?.watched;
+    const optimisticStatus = {
+      watched: shouldMarkWatched,
+      watched_at: shouldMarkWatched ? new Date().toISOString() : null,
+      added_at: previousTitle?.added_at ?? new Date().toISOString()
+    };
+    setUserTitles((currentTitles) =>
+      mergeTitleField(currentTitles, movie, optimisticStatus, "watched")
     );
+    setWatchlistError("");
+
     try {
-      const updatedStatus = await setUserTitleWatched(
-        moviePayload,
-        !userTitle?.watched
-      );
+      const updatedStatus = await queueTitleRequest(movieId, async () => {
+        const moviePayload = { ...movie };
+        if (shouldMarkWatched &&
+            (typeof moviePayload.runtime !== "number" || moviePayload.runtime === 0)) {
+          try {
+            const fullDetails = await fetchMovieDetails(movie.id);
+            moviePayload.runtime = fullDetails.runtime || 0;
+          } catch (error) {
+            console.error("Could not fetch missing runtime for stats:", error);
+            moviePayload.runtime = 0;
+          }
+        }
+        return setUserTitleWatched(moviePayload, shouldMarkWatched);
+      });
       if (
         updatedStatus?.id == null ||
-        String(updatedStatus.id) !== String(movie.id) ||
+        String(updatedStatus.id) !== movieId ||
         typeof updatedStatus.in_watchlist !== "boolean" ||
-        typeof updatedStatus.watched !== "boolean"
+        typeof updatedStatus.watched !== "boolean" ||
+        updatedStatus.watched !== shouldMarkWatched
       ) {
         throw new Error("The server returned an invalid watched status.");
       }
 
       setUserTitles((currentTitles) =>
-        mergeUserTitleStatus(currentTitles, moviePayload, updatedStatus)
+        mergeTitleField(currentTitles, movie, updatedStatus, "watched")
       );
       setWatchlistError("");
       return true;
     } catch (error) {
-      setWatchlistError(error.message || "Could not update watched status.");
+      setUserTitles((currentTitles) =>
+        mergeTitleField(currentTitles, previousTitle || movie, {
+          watched: Boolean(previousTitle?.watched),
+          watched_at: previousTitle?.watched_at ?? null,
+          added_at: previousTitle?.added_at ?? null
+        }, "watched")
+      );
+      const message = error.response?.data?.message || error.message;
+      if (options.inline) {
+        setTitleActionError(movieId, "watched", `Watched: ${message || "Could not update."}`);
+      } else {
+        setWatchlistError(message || "Could not update watched status.");
+      }
       return false;
+    } finally {
+      pendingWatchedIds.current.delete(movieId);
     }
-  }, [userTitles]);
+  }, [userTitles, queueTitleRequest, setTitleActionError]);
 
   const markMovieReviewed = useCallback((movieId) => {
     setReviewedMovieIds((previous) => {
@@ -210,6 +280,7 @@ export default function useUserWatchlist() {
     markMovieReviewed,
     unmarkMovieReviewed,
     watchlistError,
+    titleActionErrors,
     watchlistLoading,
     handleToggleWatchlist,
     handleToggleWatched

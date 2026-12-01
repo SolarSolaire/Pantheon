@@ -6,6 +6,7 @@ const initializeDatabase = require('./config/initDb');
 
 const authRoutes = require('./routes/authRoutes');
 const movieRoutes = require('./routes/movieRoutes');
+const peopleRoutes = require('./routes/peopleRoutes');
 const userDataRoutes = require('./routes/userDataRoutes');
 
 const app = express();
@@ -40,6 +41,7 @@ app.get('/api/health', async (req, res) => {
 // mock routes
 app.use('/api/auth', authRoutes);
 app.use('/api/movies', movieRoutes);
+app.use('/api/people', peopleRoutes);
 app.use('/api/user-data', userDataRoutes);
 
 const PORT = process.env.PORT || 5001;

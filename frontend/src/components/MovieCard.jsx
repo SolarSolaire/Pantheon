@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from "react";
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   Bookmark,
@@ -68,8 +68,8 @@ const movieStyles = {
   },
   posterHoverContent: {
     position: "absolute",
-    top: "56px",
-    bottom: "60px",
+    top: "40px",
+    bottom: "28px",
     left: "50%",
     transform: "translateX(-50%)",
     display: "flex",
@@ -82,6 +82,7 @@ const movieStyles = {
     color: "#f5f3ef",
     fontSize: "1rem",
     fontWeight: "700",
+    flexShrink: 0,
     lineHeight: "1.35",
     overflowWrap: "anywhere"
   },
@@ -89,6 +90,9 @@ const movieStyles = {
     display: "flex",
     flexDirection: "column",
     alignItems: "flex-start",
+    flex: "1 1 0",
+    minHeight: 0,
+    overflow: "hidden",
     gap: "10px",
     width: "100%",
     textAlign: "left"
@@ -97,6 +101,7 @@ const movieStyles = {
     display: "-webkit-box",
     WebkitBoxOrient: "vertical",
     WebkitLineClamp: 7,
+    flexShrink: 0,
     overflow: "hidden",
     color: "#e1dee6",
     fontSize: "0.76rem",
@@ -105,21 +110,25 @@ const movieStyles = {
     overflowWrap: "anywhere"
   },
   posterMetadata: {
-    position: "absolute",
-    top: "auto",
-    bottom: "12px",
-    left: "12px",
     display: "flex",
     flexDirection: "column",
     alignItems: "flex-start",
+    flexShrink: 0,
     gap: "4px",
-    maxWidth: "calc(100% - 24px)",
+    marginTop: "8px",
+    width: "100%",
     textAlign: "left"
   },
   posterMetadataText: {
-    color: "#c7c3ce",
+    display: "-webkit-box",
+    WebkitBoxOrient: "vertical",
+    WebkitLineClamp: 2,
+    overflow: "hidden",
+    color: "#f5f3ef",
     fontSize: "0.72rem",
+    fontWeight: "600",
     lineHeight: "1.2",
+    textShadow: "0 1px 3px rgba(0, 0, 0, 0.9)",
     overflowWrap: "anywhere"
   },
   removeButton: {
@@ -1298,6 +1307,8 @@ export default function MovieCard({
   hasReview = false,
   isInWatchlist = false,
   isWatched = false,
+  titleActionErrors,
+  ratingActionError,
   onSelect,
   onToggleWatchlist,
   onToggleWatched,
@@ -1310,12 +1321,16 @@ export default function MovieCard({
 }) {
   const navigate = useNavigate();
   const [cardHovered, setCardHovered] = useState(false);
+  const [descriptionLines, setDescriptionLines] = useState(7);
   const [reviewComposerOpen, setReviewComposerOpen] = useState(false);
   const [productionCompany, setProductionCompany] = useState({
     status: "idle",
     name: null
   });
   const isMountedRef = useRef(true);
+  const titleGroupRef = useRef(null);
+  const posterTitleRef = useRef(null);
+  const descriptionRef = useRef(null);
   const cardActive = cardHovered;
   const posterUrl = getPosterUrl(movie.poster_path);
   const canReview = isAuthenticated();
@@ -1330,7 +1345,7 @@ export default function MovieCard({
 
   async function markMovieWatched(movieToMark) {
     if (isWatched || !onToggleWatched) return true;
-    return onToggleWatched(movieToMark);
+    return onToggleWatched(movieToMark, { inline: true });
   }
 
   async function saveMovieReview(reviewMovie, reviewText) {
@@ -1352,6 +1367,28 @@ export default function MovieCard({
       isMountedRef.current = false;
     };
   }, []);
+
+  useLayoutEffect(() => {
+    if (!cardActive) return undefined;
+    const group = titleGroupRef.current;
+    const title = posterTitleRef.current;
+    const description = descriptionRef.current;
+    if (!group || !title || !description) return undefined;
+
+    function updateDescriptionLines() {
+      const gap = Number.parseFloat(window.getComputedStyle(group).rowGap) || 0;
+      const lineHeight = Number.parseFloat(window.getComputedStyle(description).lineHeight);
+      if (!Number.isFinite(lineHeight) || lineHeight <= 0) return;
+      const available = group.clientHeight - title.getBoundingClientRect().height - gap;
+      setDescriptionLines(Math.max(0, Math.min(7, Math.floor(available / lineHeight))));
+    }
+
+    const observer = new ResizeObserver(updateDescriptionLines);
+    observer.observe(group);
+    observer.observe(title);
+    updateDescriptionLines();
+    return () => observer.disconnect();
+  }, [cardActive]);
 
   useEffect(() => {
     if (!cardActive || productionCompany.status !== "idle" || !movie.id) return;
@@ -1429,31 +1466,33 @@ export default function MovieCard({
           >
             <div
               style={{
-                ...movieStyles.posterMetadata,
-                ...(onRemove ? { bottom: "60px" } : {})
-              }}
-            >
-              <span style={movieStyles.posterMetadataText}>
-                {movie.release_date || "Release date unknown"}
-              </span>
-              <span style={movieStyles.posterMetadataText}>
-                {productionCompany.status === "loading"
-                  ? "Loading production company..."
-                  : productionCompany.status === "error"
-                    ? "Production company unavailable"
-                    : productionCompany.name || ""}
-              </span>
-            </div>
-            <div
-              style={{
                 ...movieStyles.posterHoverContent,
-                bottom: onRemove ? "104px" : "58px"
+                ...(onRemove ? { bottom: "76px" } : {})
               }}
             >
-              <div style={movieStyles.posterTitleGroup}>
-                <span style={movieStyles.posterTitle}>{movie.title}</span>
-                <span style={movieStyles.posterDescription}>
+              <div ref={titleGroupRef} style={movieStyles.posterTitleGroup}>
+                <span ref={posterTitleRef} style={movieStyles.posterTitle}>{movie.title}</span>
+                <span
+                  ref={descriptionRef}
+                  style={{
+                    ...movieStyles.posterDescription,
+                    WebkitLineClamp: Math.max(1, descriptionLines),
+                    visibility: descriptionLines ? "visible" : "hidden"
+                  }}
+                >
                   {movie.overview || "No description available."}
+                </span>
+              </div>
+              <div style={movieStyles.posterMetadata}>
+                <span style={movieStyles.posterMetadataText}>
+                  {movie.release_date || "Release date unknown"}
+                </span>
+                <span style={movieStyles.posterMetadataText}>
+                  {productionCompany.status === "loading"
+                    ? "Loading production company..."
+                    : productionCompany.status === "error"
+                      ? "Production company unavailable"
+                      : productionCompany.name || ""}
                 </span>
               </div>
             </div>
@@ -1463,7 +1502,7 @@ export default function MovieCard({
                 type="button"
                 onClick={(event) => {
                   event.stopPropagation();
-                  onRemove(movie);
+                  onRemove(movie, { inline: true });
                 }}
                 style={{
                   ...movieStyles.actionButton,
@@ -1522,7 +1561,7 @@ export default function MovieCard({
                 style={movieStyles.undoButton}
                 onClick={(event) => {
                   event.stopPropagation();
-                  onUndoRemoval?.(movie);
+                  onUndoRemoval?.(movie, { inline: true });
                 }}
               >
                 Undo
@@ -1563,20 +1602,39 @@ export default function MovieCard({
           userRating={userRating}
           isWatched={isWatched}
           isInWatchlist={isInWatchlist}
-          onToggleWatched={onToggleWatched}
-          onToggleWatchlist={onToggleWatchlist}
+          onToggleWatched={onToggleWatched
+            ? (selectedMovie) => onToggleWatched(selectedMovie, { inline: true })
+            : undefined}
+          onToggleWatchlist={onToggleWatchlist
+            ? (selectedMovie) => onToggleWatchlist(selectedMovie, { inline: true })
+            : undefined}
           onOpenRating={
             onSaveRating ? () => setReviewComposerOpen(true) : undefined
           }
         />
+        {(titleActionErrors || ratingActionError) && (
+          <div
+            className="movie-card-action-errors"
+            role="alert"
+            onClick={(event) => event.stopPropagation()}
+          >
+            {titleActionErrors?.watched && <div>{titleActionErrors.watched}</div>}
+            {titleActionErrors?.watchlist && <div>{titleActionErrors.watchlist}</div>}
+            {ratingActionError && <div>{ratingActionError}</div>}
+          </div>
+        )}
       </div>
       {reviewComposerOpen && (
         <ReviewComposerDialog
           movie={movie}
           productionCompany={productionCompany.name}
           userRating={userRating}
-          onSaveRating={onSaveRating}
-          onClearRating={onClearRating}
+          onSaveRating={onSaveRating
+            ? (selectedMovie, rating) => onSaveRating(selectedMovie, rating, { inline: true })
+            : undefined}
+          onClearRating={onClearRating
+            ? (selectedMovie) => onClearRating(selectedMovie, { inline: true })
+            : undefined}
           onMarkWatched={markMovieWatched}
           onSave={saveMovieReview}
           canWriteReview={canReview}

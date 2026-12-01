@@ -8,6 +8,8 @@ export default function MovieGrid({
   movies,
   userRatings = {},
   userTitles = [],
+  titleActionErrors = {},
+  ratingActionErrors = {},
   reviewedMovieIds = EMPTY_REVIEWED_MOVIE_IDS,
   onSelect,
   onToggleWatchlist,
@@ -35,6 +37,8 @@ export default function MovieGrid({
             hasReview={reviewedMovieIds.has(String(movie.id))}
             isInWatchlist={Boolean(userTitle?.in_watchlist)}
             isWatched={Boolean(userTitle?.watched)}
+            titleActionErrors={titleActionErrors[movie.id]}
+            ratingActionError={ratingActionErrors[movie.id]}
             onSelect={onSelect}
             onToggleWatchlist={onToggleWatchlist}
             onToggleWatched={onToggleWatched}

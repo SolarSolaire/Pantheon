@@ -71,13 +71,14 @@ export default function Watchlist() {
   const [search, setSearch] = useState("");
   const [removedMovies, setRemovedMovies] = useState({});
   const [movieOrder, setMovieOrder] = useState([]);
-  const { userRatings, ratingsError, handleSaveRating, handleClearRating } =
+  const { userRatings, ratingsError, ratingActionErrors, handleSaveRating, handleClearRating } =
     useUserRatings();
   const {
     userTitles,
     reviewedMovieIds,
     markMovieReviewed,
     watchlistError: error,
+    titleActionErrors,
     watchlistLoading,
     handleToggleWatchlist,
     handleToggleWatched
@@ -145,23 +146,27 @@ export default function Watchlist() {
       (orderById.get(String(second.id)) ?? Number.MAX_SAFE_INTEGER)
   );
 
-  async function removeFromWatchlist(movie) {
-    if (await handleToggleWatchlist(movie)) {
+  async function removeFromWatchlist(movie, options) {
+    const updated = await handleToggleWatchlist(movie, options);
+    if (updated) {
       setRemovedMovies((previous) => ({
         ...previous,
         [String(movie.id)]: movie
       }));
     }
+    return updated;
   }
 
-  async function undoRemoval(movie) {
-    if (await handleToggleWatchlist(movie)) {
+  async function undoRemoval(movie, options) {
+    const updated = await handleToggleWatchlist(movie, options);
+    if (updated) {
       setRemovedMovies((previous) => {
         const next = { ...previous };
         delete next[String(movie.id)];
         return next;
       });
     }
+    return updated;
   }
 
   function handleSearchSubmit(event) {
@@ -247,6 +252,8 @@ export default function Watchlist() {
             movies={movies}
             userRatings={userRatings}
             userTitles={userTitles}
+            titleActionErrors={titleActionErrors}
+            ratingActionErrors={ratingActionErrors}
             reviewedMovieIds={reviewedMovieIds}
             onReviewSaved={markMovieReviewed}
             onToggleWatched={handleToggleWatched}
