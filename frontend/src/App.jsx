@@ -10,6 +10,7 @@ import Watchlist from "./pages/Watchlist";
 import Reviews from "./pages/Reviews";
 import Watched from "./pages/Watched";
 import MovieDetails from "./pages/MovieDetails";
+import PublicProfile from "./pages/PublicProfile";
 
 export default function App() {
   return (
@@ -60,6 +61,7 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+        <Route path="/user/:username" element={<PublicProfile/>} />
 
         {/* Fallback route */}
         <Route path="*" element={<Navigate to="/login" replace />} />

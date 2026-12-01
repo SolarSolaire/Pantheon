@@ -661,9 +661,19 @@ export default function MovieDetails() {
 
               <div style={pageStyles.details}>
                 <h1 style={pageStyles.title}>{movie.title}</h1>
-                <p style={pageStyles.runtime}>
-                  <strong>Runtime:</strong> {formatRuntime(movie.runtime)}
-                </p>
+                
+                {/* Global Rating & Runtime Block */}
+                <div style={{ display: "flex", alignItems: "center", gap: "24px", marginBottom: "18px" }}>
+                  <p style={{ margin: 0, color: "#d0cdd5", fontSize: "0.98rem" }}>
+                    <strong>Runtime:</strong> {formatRuntime(movie.runtime)}
+                  </p>
+                  <p style={{ margin: 0, color: "#f4c96b", fontSize: "0.98rem", display: "flex", alignItems: "center", gap: "6px" }}>
+                    <Star size={16} fill="#f4c96b" />
+                    <strong>{movie.vote_average ? movie.vote_average.toFixed(1) : "NR"}</strong> 
+                    <span style={{color: "#85818d", fontSize: "0.85rem", fontWeight: "normal"}}>(Global)</span>
+                  </p>
+                </div>
+
                 <div style={pageStyles.metadata}>
                   <span style={pageStyles.metadataValue}>
                     {formatReleaseDate(movie.release_date)}
@@ -835,9 +845,17 @@ export default function MovieDetails() {
                           style={pageStyles.reviewCard}
                         >
                           <div style={pageStyles.reviewHeader}>
-                            <div style={pageStyles.reviewUser}>
+                            {/* THIS IS THE CLICKABLE LINK */}
+                            <div 
+                              style={{ ...pageStyles.reviewUser, cursor: "pointer" }}
+                              onClick={() => navigate(`/user/${review.username}`)}
+                            >
                               <UserRound size={18} color="#aaa7b2" />
-                              <span>{review.username}</span>
+                              <span style={{ textDecoration: "underline transparent", transition: "text-decoration 0.2s" }}
+                                    onMouseOver={(e) => e.currentTarget.style.textDecoration = "underline"}
+                                    onMouseOut={(e) => e.currentTarget.style.textDecoration = "underline transparent"}>
+                                {review.username}
+                              </span>
                             </div>
                             <div
                               style={{
