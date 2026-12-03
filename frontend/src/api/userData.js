@@ -2,6 +2,23 @@ import api from "./axios";
 
 const legacyMigrations = new Map();
 
+function sanitizeMoviePayload(movie) {
+  if (!movie) return null;
+  return {
+    id: movie.id,
+    title: movie.title,
+    media_type: movie.media_type || "movie",
+    overview: movie.overview || "",
+    release_date: movie.release_date || "",
+    poster_path: movie.poster_path || null,
+    production_company:
+      movie.production_company ||
+      movie.production_companies?.[0]?.name ||
+      null,
+    runtime: typeof movie.runtime === "number" ? movie.runtime : 0,
+  };
+}
+
 function getLegacyStorageKeys() {
   const token = localStorage.getItem("pantheon_token");
   const payload = token?.split(".")[1];
@@ -26,7 +43,6 @@ function getLegacyStorageKeys() {
     throw new Error(`Could not identify your account to migrate saved data: ${error.message}`);
   }
 }
-
 
 function readLegacyJson(storageKey, description) {
   const storedValue = localStorage.getItem(storageKey);
@@ -78,7 +94,7 @@ async function migrateLegacyUserData() {
 
   for (const movie of movies) {
     if (movie?.id && movie.title) {
-      await api.post("/user-data/watchlist", movie);
+      await api.post("/user-data/watchlist", sanitizeMoviePayload(movie));
     }
   }
   for (const [movieId, rating] of Object.entries(ratings)) {
@@ -109,7 +125,7 @@ export async function fetchUserRatings(signal) {
 export async function saveUserRating(movieId, rating, movie) {
   await api.put(`/user-data/ratings/${encodeURIComponent(movieId)}`, {
     rating,
-    movie
+    movie: sanitizeMoviePayload(movie)
   });
 }
 
@@ -123,14 +139,14 @@ export async function fetchUserTitles(signal) {
 }
 
 export async function addMovieToUserWatchlist(movie) {
-  const { data } = await api.post("/user-data/watchlist", movie);
+  const { data } = await api.post("/user-data/watchlist", sanitizeMoviePayload(movie));
   return data;
 }
 
 export async function setUserTitleWatched(movie, watched) {
   const { data } = await api.put(
     `/user-data/titles/${encodeURIComponent(movie.id)}/watched`,
-    { movie, watched }
+    { movie: sanitizeMoviePayload(movie), watched }
   );
   return data;
 }
@@ -163,7 +179,7 @@ export async function fetchUserReview(movieId, signal) {
 export async function saveUserReview(movie, reviewText) {
   const { data } = await api.put(
     `/user-data/reviews/${encodeURIComponent(movie.id)}`,
-    { movie, review_text: reviewText }
+    { movie: sanitizeMoviePayload(movie), review_text: reviewText }
   );
   return data.review;
 }
@@ -207,5 +223,10 @@ export async function updateUserPassword(currentPassword, newPassword) {
     currentPassword,
     newPassword
   });
+  return data;
+}
+
+export async function deleteUserAccount() {
+  const { data } = await api.delete("/auth/profile");
   return data;
 }

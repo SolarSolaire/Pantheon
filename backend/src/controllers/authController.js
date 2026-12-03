@@ -143,6 +143,40 @@ class AuthController {
       res.status(500).json({ message: 'Could not update password.' });
     }
   }
+
+  async deleteAccount(req, res) {
+    let client;
+    let transactionStarted = false;
+
+    try {
+      client = await db.pool.connect();
+      await client.query('BEGIN');
+      transactionStarted = true;
+
+      const userId = req.user.user_id;
+
+      await client.query('DELETE FROM auth_sessions WHERE user_id = $1', [userId]);
+      await client.query('DELETE FROM user_feedback WHERE user_id = $1', [userId]);
+      await client.query('DELETE FROM user_titles WHERE user_id = $1', [userId]);
+
+      await client.query('DELETE FROM users WHERE user_id = $1', [userId]);
+
+      await client.query('COMMIT');
+      transactionStarted = false;
+
+      res.status(204).end(); 
+    } catch (error) {
+      if (transactionStarted && client) {
+        await client.query('ROLLBACK');
+      }
+      console.error('Error deleting account:', error);
+      res.status(500).json({ message: 'Internal server error while deleting account.' });
+    } finally {
+      if (client) {
+        client.release();
+      }
+    }
+  }
 }
 
 module.exports = new AuthController();

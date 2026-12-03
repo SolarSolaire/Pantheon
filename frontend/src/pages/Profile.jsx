@@ -17,6 +17,7 @@ import {
   logoutUser,
   updateUserProfile,
   updateUserPassword,
+  deleteUserAccount,
 } from "../api/userData";
 import useUserWatchlist from "../hooks/useUserWatchlist";
 import Navbar from "../components/Navbar";
@@ -328,8 +329,6 @@ export default function Profile() {
     return () => controller.abort();
   }, []);
 
-  // 2. Inner duplicate formatting function removed
-
   async function handleProfileSubmit(event) {
     event.preventDefault();
     setSavingProfile(true);
@@ -380,8 +379,21 @@ export default function Profile() {
         "Are you absolutely sure you want to delete your account? This action cannot be undone and all your reviews and ratings will be permanently lost.",
       )
     ) {
-      console.log("Account deletion requested");
-      // TODO: Connect this to a deleteUserAccount() API route when you're ready
+      try {
+        setSavingProfile(true); 
+        await deleteUserAccount();
+        
+        localStorage.removeItem("pantheon_user");
+        localStorage.removeItem("pantheon_token");
+        navigate("/newaccount", { replace: true });
+      } catch (err) {
+        setError(
+          err.response?.data?.message || 
+          err.message || 
+          "Could not delete your account."
+        );
+        setSavingProfile(false);
+      }
     }
   }
 
