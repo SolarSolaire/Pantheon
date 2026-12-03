@@ -25,13 +25,13 @@ export default function MovieGrid({
 }) {
   return (
     <div ref={gridRef} style={{ ...styles.shared.grid, ...gridStyle }}>
-      {movies.map((movie) => {
+      {movies.map((movie, index) => {
         const userTitle = userTitles.find(
           (item) => String(item.id) === String(movie.id)
         );
         return (
           <MovieCard
-            key={movie.id}
+            key={`${movie.id}-${index}`}
             movie={movie}
             userRating={userRatings[movie.id]}
             hasReview={reviewedMovieIds.has(String(movie.id))}

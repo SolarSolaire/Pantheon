@@ -1,7 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { isAuthenticated } from "../utils/auth";
-import { fetchRecentReviews, fetchUserProfile, logoutUser } from "../api/userData";
+import {
+  fetchRecentReviews,
+  fetchUserProfile,
+  logoutUser,
+} from "../api/userData";
 import useUserRatings from "../hooks/useUserRatings";
 import useUserWatchlist from "../hooks/useUserWatchlist";
 import MovieCarousel from "../components/MovieCarousel";
@@ -13,7 +17,7 @@ import {
   fetchTrendingMovies,
   fetchTrendingPeople,
   fetchUpcomingMovies,
-  searchMovies
+  searchMovies,
 } from "../api/tmdb";
 import styles from "../styles.jsx";
 import "./Home.css";
@@ -21,12 +25,17 @@ import "./Home.css";
 const HOME_SECTIONS = [
   { key: "trending", title: "Trending", fetchMovies: fetchTrendingMovies },
   { key: "upcoming", title: "Upcoming", fetchMovies: fetchUpcomingMovies },
-  { key: "nowPlaying", title: "Now Playing", fetchMovies: fetchNowPlayingMovies }
+  {
+    key: "nowPlaying",
+    title: "Now Playing",
+    fetchMovies: fetchNowPlayingMovies,
+  },
 ];
 
 function getTmdbErrorMessage(error, fallback) {
   if (error.response?.data?.message) return error.response.data.message;
-  if (error.response?.status) return `TMDB request failed: ${error.response.status}`;
+  if (error.response?.status)
+    return `TMDB request failed: ${error.response.status}`;
   return error.message || fallback;
 }
 
@@ -45,15 +54,22 @@ export default function Home() {
     Object.fromEntries(
       HOME_SECTIONS.map(({ key }) => [
         key,
-        { movies: [], loading: true, error: "" }
-      ])
-    )
+        { movies: [], loading: true, error: "" },
+      ]),
+    ),
   );
   const [peopleSection, setPeopleSection] = useState({
-    people: [], loading: true, error: ""
+    people: [],
+    loading: true,
+    error: "",
   });
-  const { userRatings, ratingsError, ratingActionErrors, handleSaveRating, handleClearRating } =
-    useUserRatings();
+  const {
+    userRatings,
+    ratingsError,
+    ratingActionErrors,
+    handleSaveRating,
+    handleClearRating,
+  } = useUserRatings();
   const {
     userTitles,
     reviewedMovieIds,
@@ -61,7 +77,7 @@ export default function Home() {
     watchlistError,
     titleActionErrors,
     handleToggleWatchlist,
-    handleToggleWatched
+    handleToggleWatched,
   } = useUserWatchlist();
   const [search, setSearch] = useState("");
   const [suggestions, setSuggestions] = useState([]);
@@ -129,7 +145,10 @@ export default function Home() {
           setPeopleSection({
             people: [],
             loading: false,
-            error: getTmdbErrorMessage(error, "Failed to load trending people.")
+            error: getTmdbErrorMessage(
+              error,
+              "Failed to load trending people.",
+            ),
           });
         }
       });
@@ -140,7 +159,7 @@ export default function Home() {
         if (!controller.signal.aborted) {
           setMovieSections((previous) => ({
             ...previous,
-            [key]: { movies, loading: false, error: "" }
+            [key]: { movies, loading: false, error: "" },
           }));
         }
       } catch (err) {
@@ -150,8 +169,8 @@ export default function Home() {
             [key]: {
               movies: [],
               loading: false,
-              error: getTmdbErrorMessage(err, "Failed to load movies.")
-            }
+              error: getTmdbErrorMessage(err, "Failed to load movies."),
+            },
           }));
         }
       }
@@ -168,7 +187,7 @@ export default function Home() {
           setRecentReviewsError(
             error.response?.data?.message ||
               error.message ||
-              "Could not load recent reviews."
+              "Could not load recent reviews.",
           );
         }
       })
@@ -197,7 +216,9 @@ export default function Home() {
       } catch (err) {
         if (!controller.signal.aborted) {
           setSuggestions([]);
-          setSuggestionsError(getTmdbErrorMessage(err, "Could not load suggestions."));
+          setSuggestionsError(
+            getTmdbErrorMessage(err, "Could not load suggestions."),
+          );
         }
       } finally {
         if (!controller.signal.aborted) setSuggestionsLoading(false);
@@ -213,7 +234,9 @@ export default function Home() {
   function navigateToSearch(query) {
     const normalizedQuery = query.trim();
     navigate(
-      normalizedQuery ? `/search?query=${encodeURIComponent(normalizedQuery)}` : "/search"
+      normalizedQuery
+        ? `/search?query=${encodeURIComponent(normalizedQuery)}`
+        : "/search",
     );
   }
 
@@ -249,7 +272,7 @@ export default function Home() {
           onKeyDown: (event) => {
             if (event.key === "Escape") setDropdownOpen(false);
           },
-          onClear: () => setDropdownOpen(false)
+          onClear: () => setDropdownOpen(false),
         }}
         actions={[
           { label: "Home", onClick: () => navigate("/home") },
@@ -257,7 +280,7 @@ export default function Home() {
           { label: "Watched", onClick: () => navigate("/watched") },
           { label: "Reviews", onClick: () => navigate("/reviews") },
           { label: "Account", onClick: () => navigate("/profile") },
-          { label: "Logout", onClick: handleAuthAction }
+          { label: "Logout", onClick: handleAuthAction },
         ]}
       />
 
@@ -266,16 +289,26 @@ export default function Home() {
           ...styles.shared.container,
           maxWidth: "none",
           margin: 0,
-          paddingRight: 0
+          paddingRight: 0,
         }}
       >
         {watchlistError && (
-          <div style={{ ...styles.home.statusMessage, ...styles.home.errorMessage }}>
+          <div
+            style={{
+              ...styles.home.statusMessage,
+              ...styles.home.errorMessage,
+            }}
+          >
             {watchlistError}
           </div>
         )}
         {ratingsError && (
-          <div style={{ ...styles.home.statusMessage, ...styles.home.errorMessage }}>
+          <div
+            style={{
+              ...styles.home.statusMessage,
+              ...styles.home.errorMessage,
+            }}
+          >
             {ratingsError}
           </div>
         )}
@@ -300,7 +333,7 @@ export default function Home() {
                     <div
                       style={{
                         ...styles.home.statusMessage,
-                        ...styles.home.errorMessage
+                        ...styles.home.errorMessage,
                       }}
                     >
                       {section.error}
@@ -338,24 +371,39 @@ export default function Home() {
             <section style={styles.home.movieSection}>
               <h2 style={styles.home.sectionTitle}>Trending People</h2>
               {peopleSection.loading && (
-                <div style={styles.home.statusMessage}>Loading trending people...</div>
+                <div style={styles.home.statusMessage}>
+                  Loading trending people...
+                </div>
               )}
               {!peopleSection.loading && peopleSection.error && (
-                <div style={{ ...styles.home.statusMessage, ...styles.home.errorMessage }}>
+                <div
+                  style={{
+                    ...styles.home.statusMessage,
+                    ...styles.home.errorMessage,
+                  }}
+                >
                   {peopleSection.error}
                 </div>
               )}
-              {!peopleSection.loading && !peopleSection.error && (
-                peopleSection.people.length > 0 ? (
-                  <MovieCarousel label="Trending people" reviewPanelOpen={!recentReviewsHidden}>
-                    {peopleSection.people.map((person) => (
-                      <PersonCard key={person.id} person={person} />
+              {!peopleSection.loading &&
+                !peopleSection.error &&
+                (peopleSection.people.length > 0 ? (
+                  <MovieCarousel
+                    label="Trending people"
+                    reviewPanelOpen={!recentReviewsHidden}
+                  >
+                    {peopleSection.people.map((person, index) => (
+                      <PersonCard
+                        key={`${person.id}-${index}`}
+                        person={person}
+                      />
                     ))}
                   </MovieCarousel>
                 ) : (
-                  <div style={styles.home.statusMessage}>No trending people available.</div>
-                )
-              )}
+                  <div style={styles.home.statusMessage}>
+                    No trending people available.
+                  </div>
+                ))}
             </section>
           </div>
           <RecentReviews
