@@ -1,3 +1,7 @@
+/**
+ * Watched Movies History Page (Sorted Viewing Log with Optimistic Removal & Undo)
+ */
+
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Eye } from "lucide-react";
@@ -12,13 +16,13 @@ const styles = {
   container: {
     maxWidth: "1400px",
     margin: "0 auto",
-    padding: "40px clamp(20px, 5vw, 72px)"
+    padding: "40px clamp(20px, 5vw, 72px)",
   },
   title: {
     fontSize: "1.8rem",
     fontWeight: "800",
     margin: "0 0 24px",
-    color: "#f5f3ef"
+    color: "#f5f3ef",
   },
   message: {
     textAlign: "center",
@@ -27,12 +31,12 @@ const styles = {
     backgroundColor: "#19181e",
     borderRadius: "10px",
     border: "1px solid #2b2931",
-    marginBottom: "20px"
+    marginBottom: "20px",
   },
   error: {
     color: "#ffb4b4",
     backgroundColor: "#2e1a1c",
-    borderColor: "#6a3338"
+    borderColor: "#6a3338",
   },
   emptyState: {
     display: "grid",
@@ -41,23 +45,27 @@ const styles = {
     backgroundColor: "#19181e",
     borderRadius: "12px",
     border: "1px solid #2b2931",
-    textAlign: "center"
+    textAlign: "center",
   },
   emptyTitle: {
     fontSize: "1.15rem",
     color: "#f5f3ef",
-    margin: "16px 0 6px"
+    margin: "16px 0 6px",
   },
   emptySubtitle: {
     fontSize: "0.9rem",
     color: "#aaa7b2",
-    margin: 0
-  }
+    margin: 0,
+  },
 };
 
+/**
+ * Displays the user's watched movies sorted most-recently-watched first,
+ * preserving grid slot order during soft removals so users can undo in place.
+ */
 export default function Watched() {
   const navigate = useNavigate();
-  
+
   // Instant cache read to prevent Navbar stutter
   const [currentUser, setCurrentUser] = useState(() => {
     try {
@@ -68,10 +76,17 @@ export default function Watched() {
     }
   });
 
+  // Holds recently unwatched movies in-grid with an "Undo" overlay until page exit
   const [removedMovies, setRemovedMovies] = useState({});
+  // Locks initial display order so soft-removed and restored cards stay in their original grid slots
   const [movieOrder, setMovieOrder] = useState([]);
-  const { userRatings, ratingsError, ratingActionErrors, handleSaveRating, handleClearRating } =
-    useUserRatings();
+  const {
+    userRatings,
+    ratingsError,
+    ratingActionErrors,
+    handleSaveRating,
+    handleClearRating,
+  } = useUserRatings();
   const {
     userTitles,
     reviewedMovieIds,
@@ -80,9 +95,9 @@ export default function Watched() {
     titleActionErrors,
     watchlistLoading,
     handleToggleWatchlist,
-    handleToggleWatched
+    handleToggleWatched,
   } = useUserWatchlist();
-  
+
   const watchedMovies = userTitles
     .filter((movie) => movie.watched)
     .sort((a, b) => new Date(b.watched_at) - new Date(a.watched_at));
@@ -120,6 +135,7 @@ export default function Watched() {
     };
   }, [navigate]);
 
+  // Appends newly seen movie IDs to the stable ordering list without reshuffling existing cards
   useEffect(() => {
     setMovieOrder((previous) => {
       const knownIds = new Set(previous);
@@ -128,7 +144,7 @@ export default function Watched() {
         ...userTitles
           .filter((movie) => movie.watched)
           .sort((a, b) => new Date(b.watched_at) - new Date(a.watched_at)),
-        ...Object.values(removedMovies)
+        ...Object.values(removedMovies),
       ];
       moviesToOrder.forEach((movie) => {
         const id = String(movie.id);
@@ -140,18 +156,19 @@ export default function Watched() {
       return next.length === previous.length ? previous : next;
     });
   }, [userTitles, removedMovies]);
-  
+
   const orderById = new Map(movieOrder.map((id, index) => [id, index]));
   const movies = [...currentMovies].sort(
     (first, second) =>
       (orderById.get(String(first.id)) ?? Number.MAX_SAFE_INTEGER) -
-      (orderById.get(String(second.id)) ?? Number.MAX_SAFE_INTEGER)
+      (orderById.get(String(second.id)) ?? Number.MAX_SAFE_INTEGER),
   );
 
+  // Marks a movie unwatched while keeping its card placeholder visible for undo; rolls back on API error
   async function removeFromWatched(movie, options) {
     setRemovedMovies((previous) => ({
       ...previous,
-      [String(movie.id)]: movie
+      [String(movie.id)]: movie,
     }));
     const updated = await handleToggleWatched(movie, options);
     if (!updated) {
@@ -164,6 +181,7 @@ export default function Watched() {
     return updated;
   }
 
+  // Restores a soft-removed movie back to watched status and clears its removed overlay
   async function undoRemoval(movie, options) {
     setRemovedMovies((previous) => {
       const next = { ...previous };
@@ -174,7 +192,7 @@ export default function Watched() {
     if (!updated) {
       setRemovedMovies((previous) => ({
         ...previous,
-        [String(movie.id)]: movie
+        [String(movie.id)]: movie,
       }));
     }
     return updated;
@@ -202,16 +220,20 @@ export default function Watched() {
           { label: "Watched", onClick: () => navigate("/watched") },
           { label: "Reviews", onClick: () => navigate("/reviews") },
           { label: "Account", onClick: () => navigate("/profile") },
-          { label: "Logout", onClick: handleLogout }
+          { label: "Logout", onClick: handleLogout },
         ]}
       />
       <main style={styles.container}>
         <h1 style={styles.title}>Movies Watched</h1>
         {watchlistError && (
-          <div style={{ ...styles.message, ...styles.error }}>{watchlistError}</div>
+          <div style={{ ...styles.message, ...styles.error }}>
+            {watchlistError}
+          </div>
         )}
         {ratingsError && (
-          <div style={{ ...styles.message, ...styles.error }}>{ratingsError}</div>
+          <div style={{ ...styles.message, ...styles.error }}>
+            {ratingsError}
+          </div>
         )}
         {!watchlistError && watchlistLoading && (
           <div style={styles.message}>Loading watched movies...</div>

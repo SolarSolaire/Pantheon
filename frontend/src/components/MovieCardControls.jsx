@@ -1,3 +1,7 @@
+/**
+ * Movie Card Quick-Action Controls (Watched, Rate & Watchlist Row)
+ */
+
 import React from "react";
 import { Bookmark, Eye, Star } from "lucide-react";
 
@@ -15,7 +19,7 @@ const styles = {
     borderRadius: "8px",
     backgroundColor: "transparent",
     color: "#f5f3ef",
-    cursor: "pointer"
+    cursor: "pointer",
   },
   controlRow: {
     display: "grid",
@@ -24,16 +28,20 @@ const styles = {
     justifyItems: "center",
     gap: "6px",
     width: "100%",
-    marginTop: "8px"
+    marginTop: "8px",
   },
   ratingButton: {
     cursor: "pointer",
     fontSize: "0.76rem",
     fontWeight: "800",
-    whiteSpace: "nowrap"
-  }
+    whiteSpace: "nowrap",
+  },
 };
 
+/**
+ * Renders the 3-column action bar beneath a MovieCard along with an invisible
+ * hover buffer that keeps the slide-down controls open across pointer gaps.
+ */
 export default function MovieCardControls({
   movie,
   userRating,
@@ -41,7 +49,7 @@ export default function MovieCardControls({
   isInWatchlist,
   onToggleWatched,
   onToggleWatchlist,
-  onOpenRating
+  onOpenRating,
 }) {
   const hasUserRating =
     userRating !== undefined && userRating !== null && userRating !== "";
@@ -55,6 +63,7 @@ export default function MovieCardControls({
         aria-hidden="true"
         onClick={(event) => event.stopPropagation()}
       />
+      {/* Stop click propagation so control interactions don't trigger card navigation */}
       <div
         className="movie-card-control-row"
         style={styles.controlRow}
@@ -74,17 +83,16 @@ export default function MovieCardControls({
                 ? "rgba(16, 185, 129, 0.08)"
                 : "transparent",
               color: "#10b981",
-              borderColor: isWatched
-                ? "#10b981"
-                : "rgba(16, 185, 129, 0.35)",
+              borderColor: isWatched ? "#10b981" : "rgba(16, 185, 129, 0.35)",
               boxShadow: isWatched
                 ? "0 0 8px rgba(16, 185, 129, 0.65)"
-                : "none"
+                : "none",
             }}
           >
             <Eye size={16} />
           </button>
         ) : (
+          // Empty placeholder preserves fixed 3-column grid alignment when an action is omitted
           <span />
         )}
         {onOpenRating ? (
@@ -114,7 +122,7 @@ export default function MovieCardControls({
                 : "rgba(59, 130, 246, 0.35)",
               boxShadow: hasUserRating
                 ? "0 0 8px rgba(59, 130, 246, 0.65)"
-                : "none"
+                : "none",
             }}
           >
             <Star size={14} fill={hasUserRating ? "currentColor" : "none"} />
@@ -133,9 +141,7 @@ export default function MovieCardControls({
               isInWatchlist ? "Remove from watchlist" : "Add to watchlist"
             }
             aria-pressed={isInWatchlist}
-            title={
-              isInWatchlist ? "Remove from watchlist" : "Add to watchlist"
-            }
+            title={isInWatchlist ? "Remove from watchlist" : "Add to watchlist"}
             onClick={() => onToggleWatchlist(movie)}
             style={{
               ...styles.control,
@@ -148,7 +154,7 @@ export default function MovieCardControls({
                 : "rgba(244, 201, 107, 0.35)",
               boxShadow: isInWatchlist
                 ? "0 0 8px rgba(244, 201, 107, 0.45)"
-                : "none"
+                : "none",
             }}
           >
             <Bookmark

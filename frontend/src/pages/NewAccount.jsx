@@ -1,3 +1,7 @@
+/**
+ * New User Registration Page Component
+ */
+
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Film, Lock, User, UserPlus, Sparkles, ArrowLeft } from "lucide-react";
@@ -12,6 +16,7 @@ export default function NewAccount() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
+  // Submits registration credentials, persists the returned JWT, and redirects to /home
   const handleRegister = async (e) => {
     e.preventDefault();
     setError("");
@@ -114,5 +119,3 @@ export default function NewAccount() {
     </div>
   );
 }
-
-// Dark Cinematic Theme Styling matching Login.jsx

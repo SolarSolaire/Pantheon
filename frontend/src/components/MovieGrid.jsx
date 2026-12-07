@@ -1,9 +1,18 @@
+/**
+ * Movie Grid Container Component
+ */
+
 import React from "react";
 import MovieCard from "./MovieCard";
 import styles from "../styles.jsx";
 
+// Shared empty Set fallback to avoid allocating a new instance on every render
 const EMPTY_REVIEWED_MOVIE_IDS = new Set();
 
+/**
+ * Renders a collection of MovieCards inside a configurable grid container,
+ * mapping each movie to its user-specific watchlist, watched, rating, and review states.
+ */
 export default function MovieGrid({
   movies,
   userRatings = {},
@@ -21,16 +30,18 @@ export default function MovieGrid({
   removedMovieIds = [],
   onUndoRemoval,
   gridStyle,
-  gridRef
+  gridRef,
 }) {
   return (
     <div ref={gridRef} style={{ ...styles.shared.grid, ...gridStyle }}>
       {movies.map((movie, index) => {
+        // Normalize IDs to strings to handle mixed numeric/string TMDB identifiers
         const userTitle = userTitles.find(
-          (item) => String(item.id) === String(movie.id)
+          (item) => String(item.id) === String(movie.id),
         );
         return (
           <MovieCard
+            // Combine ID and index so duplicate TMDB IDs in upstream feeds never collide
             key={`${movie.id}-${index}`}
             movie={movie}
             userRating={userRatings[movie.id]}

@@ -1,10 +1,16 @@
+/**
+ * TMDB Movie Catalog & Search Controller
+ */
+
 const tmdbService = require('../services/tmdbService');
 
+// Parses and validates the page query parameter, defaulting to page 1
 function getPage(query) {
   const parsedPage = Number.parseInt(query.page, 10);
   return Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
 }
 
+// Wraps paginated TMDB list requests with uniform error handling (502 fallback for upstream failures)
 async function sendResults(res, request) {
   try {
     const data = await request();
@@ -29,6 +35,7 @@ exports.getUpcomingMovies = (req, res) =>
 exports.getNowPlayingMovies = (req, res) =>
   sendResults(res, () => tmdbService.getNowPlayingTitles(getPage(req.query)));
 
+// Validates numeric TMDB ID before fetching full movie metadata
 exports.getMovieDetails = async (req, res) => {
   const { movieId } = req.params;
   if (!/^\d+$/.test(movieId)) {
@@ -44,6 +51,7 @@ exports.getMovieDetails = async (req, res) => {
   }
 };
 
+// Validates numeric TMDB ID before fetching the primary production company
 exports.getMovieProductionCompany = async (req, res) => {
   const { movieId } = req.params;
   if (!/^\d+$/.test(movieId)) {
@@ -59,6 +67,7 @@ exports.getMovieProductionCompany = async (req, res) => {
   }
 };
 
+// Ensures a non-empty search string is provided before querying TMDB
 exports.searchMovies = (req, res) => {
   const query = typeof req.query.query === 'string' ? req.query.query.trim() : '';
   if (!query) {

@@ -1,17 +1,23 @@
+/**
+ * Frontend Movie & People API Client Functions
+ */
+
 import api from "./axios";
 
+// Base helper for paginated movie list endpoints with AbortSignal cancellation support
 async function fetchMovies(endpoint, signal, params) {
   const { data } = await api.get(`/movies/${endpoint}`, {
     params,
-    signal
+    signal,
   });
   return data.results || [];
 }
 
+// Fetches page 1 plus up to 4 deduplicated titles from page 2 (24 items total) to fill carousel rows
 async function fetchMoviesWithFourMore(endpoint, signal) {
   const [movies, nextPage] = await Promise.all([
     fetchMovies(endpoint, signal, { page: 1 }),
-    fetchMovies(endpoint, signal, { page: 2 })
+    fetchMovies(endpoint, signal, { page: 2 }),
   ]);
   const movieIds = new Set(movies.map((movie) => movie.id));
   const additionalMovies = nextPage
@@ -49,7 +55,7 @@ export async function fetchNowPlayingMovies(signal) {
 export async function fetchMovieProductionCompany(movieId, signal) {
   const { data } = await api.get(
     `/movies/details/${movieId}/production-company`,
-    { signal }
+    { signal },
   );
   return data.productionCompany;
 }

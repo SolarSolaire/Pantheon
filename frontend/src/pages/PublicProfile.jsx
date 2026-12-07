@@ -1,3 +1,7 @@
+/**
+ * Public User Profile Page (Read-Only Viewing Statistics & Member Overview)
+ */
+
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { UserRound, Clock, Film, Star, ArrowLeft } from "lucide-react";
@@ -98,6 +102,7 @@ const styles = {
   },
 };
 
+// Converts decimal watch hours into days, hours, and minutes
 const formatWatchTime = (totalHours) => {
   if (totalHours == null || isNaN(totalHours) || totalHours === 0)
     return "0h 0m";
@@ -113,6 +118,10 @@ const formatWatchTime = (totalHours) => {
   return `${hours}h ${minutes}m`;
 };
 
+/**
+ * Displays another user's public profile header and aggregate viewing metrics,
+ * redirecting to /profile if the signed-in user views their own username.
+ */
 export default function PublicProfile() {
   const { username } = useParams();
   const navigate = useNavigate();
@@ -129,6 +138,7 @@ export default function PublicProfile() {
     }
   });
 
+  // Redirects self-lookups to the private account page; otherwise loads public stats
   useEffect(() => {
     if (cachedUser?.username === username) {
       navigate("/profile", { replace: true });
@@ -148,6 +158,7 @@ export default function PublicProfile() {
     fetchPublicProfile();
   }, [username, navigate, cachedUser]);
 
+  // Revokes server session and clears local auth cache before returning to login
   async function handleAuthAction() {
     try {
       await logoutUser();

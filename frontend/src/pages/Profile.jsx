@@ -1,3 +1,7 @@
+/**
+ * User Profile, Viewing Statistics & Account Settings Page
+ */
+
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -244,6 +248,10 @@ const formatWatchTime = (totalMinutes) => {
   return `${hours}h ${minutes}m`;
 };
 
+/**
+ * Displays the signed-in user's activity statistics (watched count, ratings,
+ * reviews, watchlist size, total watch time) and account management forms.
+ */
 export default function Profile() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("overview");
@@ -275,6 +283,7 @@ export default function Profile() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
+  // Verifies auth session on mount, tab focus, and cross-tab storage changes
   useEffect(() => {
     const redirectIfSignedOut = () => {
       if (!isAuthenticated()) {
@@ -307,6 +316,7 @@ export default function Profile() {
     };
   }, [navigate]);
 
+  // Fetches full user profile details and aggregated viewing statistics in parallel
   useEffect(() => {
     const controller = new AbortController();
     Promise.all([
@@ -329,6 +339,7 @@ export default function Profile() {
     return () => controller.abort();
   }, []);
 
+  // Persists updated username and syncs both profile and navbar display states
   async function handleProfileSubmit(event) {
     event.preventDefault();
     setSavingProfile(true);
@@ -351,6 +362,7 @@ export default function Profile() {
     }
   }
 
+  // Validates current password on the server and resets password inputs on success
   async function handlePasswordSubmit(event) {
     event.preventDefault();
     setSavingPassword(true);
@@ -373,6 +385,7 @@ export default function Profile() {
     }
   }
 
+  // Confirms irreversible account deletion, purges local session storage, and redirects to registration
   async function handleDeleteAccount() {
     if (
       window.confirm(
@@ -380,17 +393,17 @@ export default function Profile() {
       )
     ) {
       try {
-        setSavingProfile(true); 
+        setSavingProfile(true);
         await deleteUserAccount();
-        
+
         localStorage.removeItem("pantheon_user");
         localStorage.removeItem("pantheon_token");
         navigate("/newaccount", { replace: true });
       } catch (err) {
         setError(
-          err.response?.data?.message || 
-          err.message || 
-          "Could not delete your account."
+          err.response?.data?.message ||
+            err.message ||
+            "Could not delete your account.",
         );
         setSavingProfile(false);
       }

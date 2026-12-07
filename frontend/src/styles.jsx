@@ -1,5 +1,10 @@
+/**
+ * Shared Theme Style Objects & Global CSS Reset Component
+ */
+
 import React from "react";
 
+// Centralized inline style definitions grouped by page/feature domain
 const styles = {
   // Reusable authentication screen and form styles.
   auth: {
@@ -9,7 +14,7 @@ const styles = {
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
-      padding: "20px"
+      padding: "20px",
     },
     // Defines the split-screen authentication card.
     authCard: {
@@ -22,7 +27,7 @@ const styles = {
       borderRadius: "16px",
       border: "1px solid #2b2931",
       overflow: "hidden",
-      boxShadow: "0 20px 50px rgba(0, 0, 0, 0.6)"
+      boxShadow: "0 20px 50px rgba(0, 0, 0, 0.6)",
     },
     // Styles the branding panel on authentication screens.
     authBrandSide: {
@@ -33,25 +38,25 @@ const styles = {
       padding: "48px",
       display: "flex",
       flexDirection: "column",
-      justifyContent: "space-between"
+      justifyContent: "space-between",
     },
     // Spaces the authentication branding content.
     authBrandContent: {
-      marginTop: "20px"
+      marginTop: "20px",
     },
     // Aligns the logo and wordmark in authentication headers.
     authLogoRow: {
       display: "flex",
       alignItems: "center",
       gap: "12px",
-      marginBottom: "24px"
+      marginBottom: "24px",
     },
     // Styles the authentication wordmark.
     authLogoText: {
       color: "#f4c96b",
       fontSize: "1.6rem",
       fontWeight: "800",
-      letterSpacing: "0.1em"
+      letterSpacing: "0.1em",
     },
     // Styles the main authentication branding heading.
     authBrandTitle: {
@@ -60,7 +65,7 @@ const styles = {
       margin: "0 0 16px 0",
       color: "#f5f3ef",
       letterSpacing: "-0.03em",
-      lineHeight: "1.1"
+      lineHeight: "1.1",
     },
     // Styles the supporting authentication branding text.
     authBrandSubtitle: {
@@ -68,7 +73,7 @@ const styles = {
       fontSize: "1rem",
       lineHeight: "1.6",
       margin: 0,
-      maxWidth: "340px"
+      maxWidth: "340px",
     },
     // Aligns the footer content in authentication panels.
     authBrandFooter: {
@@ -78,7 +83,7 @@ const styles = {
       fontSize: "0.82rem",
       color: "#85818d",
       borderTop: "1px solid #29282e",
-      paddingTop: "16px"
+      paddingTop: "16px",
     },
     // Styles the authentication form panel.
     authFormSide: {
@@ -86,24 +91,24 @@ const styles = {
       display: "flex",
       flexDirection: "column",
       justifyContent: "center",
-      backgroundColor: "#19181e"
+      backgroundColor: "#19181e",
     },
     // Spaces the authentication form heading.
     authFormHeader: {
-      marginBottom: "28px"
+      marginBottom: "28px",
     },
     // Styles the authentication form title.
     authFormTitle: {
       fontSize: "1.75rem",
       fontWeight: "800",
       margin: "0 0 6px 0",
-      color: "#f5f3ef"
+      color: "#f5f3ef",
     },
     // Styles the supporting authentication form text.
     authFormSubtitle: {
       fontSize: "0.9rem",
       color: "#aaa7b2",
-      margin: 0
+      margin: 0,
     },
     // Highlights authentication errors.
     authErrorBanner: {
@@ -113,25 +118,25 @@ const styles = {
       padding: "10px 14px",
       borderRadius: "8px",
       fontSize: "0.85rem",
-      marginBottom: "20px"
+      marginBottom: "20px",
     },
     // Arranges authentication form fields and controls.
     authForm: {
       display: "flex",
       flexDirection: "column",
-      gap: "16px"
+      gap: "16px",
     },
     // Positions an authentication input and its icon.
     authInputGroup: {
       position: "relative",
       display: "flex",
-      alignItems: "center"
+      alignItems: "center",
     },
     // Positions the icon inside an authentication input.
     authInputIcon: {
       position: "absolute",
       left: "14px",
-      pointerEvents: "none"
+      pointerEvents: "none",
     },
     // Styles authentication text and password inputs.
     authInput: {
@@ -143,7 +148,7 @@ const styles = {
       color: "#f5f3ef",
       fontSize: "0.95rem",
       outline: "none",
-      transition: "border-color 0.15s ease"
+      transition: "border-color 0.15s ease",
     },
     // Styles the primary authentication action.
     authPrimaryButton: {
@@ -160,7 +165,7 @@ const styles = {
       fontWeight: "800",
       cursor: "pointer",
       transition: "transform 0.15s ease, background-color 0.15s ease",
-      marginTop: "8px"
+      marginTop: "8px",
     },
     // Styles the secondary account navigation action.
     secondaryBtn: {
@@ -177,19 +182,19 @@ const styles = {
       fontSize: "0.88rem",
       fontWeight: "700",
       cursor: "pointer",
-      transition: "transform 0.15s ease"
+      transition: "transform 0.15s ease",
     },
     // Arranges secondary actions on the login screen.
     loginActionRow: {
       display: "grid",
       gridTemplateColumns: "1fr 1fr",
       gap: "12px",
-      marginTop: "20px"
+      marginTop: "20px",
     },
     // Spaces the secondary account action row.
     newAccountActionRow: {
       display: "flex",
-      marginTop: "24px"
+      marginTop: "24px",
     },
     // Frames the backend health status on the login screen.
     loginStatusBox: {
@@ -197,7 +202,7 @@ const styles = {
       padding: "14px",
       borderRadius: "10px",
       backgroundColor: "#101014",
-      border: "1px solid #29282e"
+      border: "1px solid #29282e",
     },
     // Styles the backend status label.
     loginStatusTitle: {
@@ -205,14 +210,14 @@ const styles = {
       color: "#85818d",
       textTransform: "uppercase",
       letterSpacing: "0.05em",
-      fontWeight: "700"
+      fontWeight: "700",
     },
     // Styles the backend health status message.
     loginStatusMessage: {
       margin: "4px 0 0 0",
       fontSize: "0.88rem",
       fontWeight: "600",
-      color: "#f4c96b"
+      color: "#f4c96b",
     },
     // Styles the new-account action on the login screen.
     newAccountButton: {
@@ -224,7 +229,7 @@ const styles = {
       fontSize: "0.85rem",
       fontWeight: "700",
       cursor: "pointer",
-      transition: "transform 0.15s ease"
+      transition: "transform 0.15s ease",
     },
   },
   // Layout and navigation styles shared across pages.
@@ -233,13 +238,13 @@ const styles = {
     container: {
       maxWidth: "1440px",
       margin: "0 auto",
-      padding: "42px clamp(20px, 5vw, 72px) 70px"
+      padding: "42px clamp(20px, 5vw, 72px) 70px",
     },
     // Defines the responsive movie-card grid.
     grid: {
       display: "grid",
       gridTemplateColumns: "repeat(auto-fill, minmax(210px, 1fr))",
-      gap: "24px 18px"
+      gap: "24px 18px",
     },
   },
   // Home page search and featured movie styles.
@@ -248,14 +253,15 @@ const styles = {
     sectionTitle: {
       margin: "8px 0 13px 12px",
       fontSize: "clamp(1.7rem, 3vw, 2.35rem)",
-      letterSpacing: "-0.04em"
+      letterSpacing: "-0.04em",
     },
     movieSection: {
-      marginBottom: "8px"
+      marginBottom: "8px",
     },
     carouselFrame: {
-      position: "relative"
+      position: "relative",
     },
+    // Horizontal snap-scrolling track used by MovieCarousel
     carousel: {
       gridAutoFlow: "column",
       gridAutoColumns: "min(185px, calc(100vw - 64px))",
@@ -265,7 +271,7 @@ const styles = {
       scrollBehavior: "smooth",
       scrollPadding: "8px 40px",
       scrollbarWidth: "none",
-      padding: "12px"
+      padding: "12px",
     },
     carouselArrow: {
       position: "absolute",
@@ -279,13 +285,13 @@ const styles = {
       borderRadius: "10px",
       backgroundColor: "rgba(16, 16, 20, 0.9)",
       color: "#f5f3ef",
-      cursor: "pointer"
+      cursor: "pointer",
     },
     carouselArrowLeft: {
-      left: "10px"
+      left: "10px",
     },
     carouselArrowRight: {
-      right: "10px"
+      right: "10px",
     },
     // Centers the fallback message when a poster is missing.
     posterPlaceholder: {
@@ -294,7 +300,7 @@ const styles = {
       height: "100%",
       padding: "12px",
       color: "#aaa7b2",
-      textAlign: "center"
+      textAlign: "center",
     },
     // Frames a movie loading or status message.
     statusMessage: {
@@ -303,12 +309,12 @@ const styles = {
       borderRadius: "12px",
       backgroundColor: "#19181e",
       color: "#c7c3ce",
-      textAlign: "center"
+      textAlign: "center",
     },
     // Applies error colors to a status message.
     errorMessage: {
       borderColor: "#6a3338",
-      color: "#ffb4b4"
+      color: "#ffb4b4",
     },
   },
   // Movie Search page and filtering styles.
@@ -316,7 +322,7 @@ const styles = {
     // Centers the Search page introduction and filters.
     heroSection: {
       textAlign: "center",
-      marginBottom: "36px"
+      marginBottom: "36px",
     },
     // Styles the Search page main heading.
     heroTitle: {
@@ -324,13 +330,13 @@ const styles = {
       fontWeight: "800",
       margin: "0 0 10px 0",
       color: "#f5f3ef",
-      letterSpacing: "-0.04em"
+      letterSpacing: "-0.04em",
     },
     // Styles the Search page supporting text.
     heroSubtitle: {
       fontSize: "1rem",
       color: "#aaa7b2",
-      margin: "0 0 28px 0"
+      margin: "0 0 28px 0",
     },
     // Arranges the genre and sorting controls.
     filterBar: {
@@ -340,13 +346,13 @@ const styles = {
       flexWrap: "wrap",
       gap: "16px",
       maxWidth: "1050px",
-      margin: "0 auto"
+      margin: "0 auto",
     },
     // Arranges the movie genre filter buttons.
     genrePills: {
       display: "flex",
       gap: "8px",
-      flexWrap: "wrap"
+      flexWrap: "wrap",
     },
     // Styles an inactive movie genre filter.
     genrePill: {
@@ -358,24 +364,24 @@ const styles = {
       fontSize: "13px",
       cursor: "pointer",
       transition: "all 0.15s ease",
-      fontWeight: "600"
+      fontWeight: "600",
     },
     // Highlights the selected movie genre filter.
     genrePillActive: {
       backgroundColor: "#f4c96b",
       borderColor: "#f4c96b",
-      color: "#17140d"
+      color: "#17140d",
     },
     // Aligns the movie sorting controls.
     sortWrapper: {
       display: "flex",
       alignItems: "center",
-      gap: "8px"
+      gap: "8px",
     },
     // Styles the movie sorting label.
     sortLabel: {
       fontSize: "13px",
-      color: "#aaa7b2"
+      color: "#aaa7b2",
     },
     // Styles the movie sort selection control.
     sortSelect: {
@@ -386,7 +392,7 @@ const styles = {
       borderRadius: "8px",
       fontSize: "13px",
       cursor: "pointer",
-      outline: "none"
+      outline: "none",
     },
     // Separates the search result summary from the grid.
     resultsHeader: {
@@ -395,13 +401,13 @@ const styles = {
       alignItems: "center",
       borderBottom: "1px solid #29282e",
       paddingBottom: "14px",
-      marginBottom: "28px"
+      marginBottom: "28px",
     },
     // Styles the number of matching movies.
     resultsCount: {
       margin: 0,
       fontSize: "0.9rem",
-      color: "#aaa7b2"
+      color: "#aaa7b2",
     },
     // Styles the Search page catalog status notice.
     apiNotice: {
@@ -409,7 +415,7 @@ const styles = {
       alignItems: "center",
       gap: "6px",
       fontSize: "0.85rem",
-      color: "#f4c96b"
+      color: "#f4c96b",
     },
     // Frames the no-results message and reset action.
     emptyState: {
@@ -417,19 +423,19 @@ const styles = {
       padding: "64px 20px",
       backgroundColor: "#19181e",
       borderRadius: "12px",
-      border: "1px solid #2b2931"
+      border: "1px solid #2b2931",
     },
     // Styles the no-results heading.
     emptyTitle: {
       fontSize: "1.15rem",
       color: "#f5f3ef",
-      margin: "16px 0 6px 0"
+      margin: "16px 0 6px 0",
     },
     // Styles the no-results guidance.
     emptySubtitle: {
       fontSize: "0.9rem",
       color: "#aaa7b2",
-      margin: "0 0 20px 0"
+      margin: "0 0 20px 0",
     },
     // Styles the search filters reset action.
     resetButton: {
@@ -440,11 +446,15 @@ const styles = {
       borderRadius: "9px",
       fontSize: "0.9rem",
       cursor: "pointer",
-      fontWeight: "800"
+      fontWeight: "800",
     },
   },
 };
 
+/**
+ * Injects CSS custom properties, box-sizing resets, dark theme base defaults,
+ * and keyboard focus-visible outlines at the application root.
+ */
 export function GlobalStyles() {
   return (
     <style>{`

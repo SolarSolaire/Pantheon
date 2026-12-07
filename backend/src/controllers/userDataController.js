@@ -1,12 +1,18 @@
+/**
+ * User Library, Ratings, Reviews & Profile Controller
+ */
+
 const db = require("../config/db");
 const statisticsService = require("../services/statisticsService");
 const bcrypt = require("bcrypt");
 
+// Validates and normalizes a TMDB ID into a numeric string
 function getMovieId(value) {
   const movieId = String(value ?? "");
   return /^\d+$/.test(movieId) ? movieId : null;
 }
 
+// Validates and sanitizes incoming movie metadata payload against the expected TMDB ID
 function getMovieData(value, movieId) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   if (
@@ -34,6 +40,10 @@ function getMovieData(value, movieId) {
   };
 }
 
+/**
+ * Inserts or updates a title record in the local catalog, preserving existing
+ * non-empty fields when incoming metadata is partial.
+ */
 async function upsertTitle(movieData, client = db) {
   // STRICTLY enforce that it is a YYYY-MM-DD date, otherwise pass NULL
   const releaseDate =
@@ -73,6 +83,7 @@ async function upsertTitle(movieData, client = db) {
   return result.rows[0].title_id;
 }
 
+// Fetches all watchlist and watched titles for a user joined with catalog metadata
 async function getUserTitles(userId) {
   const result = await db.query(
     `SELECT titles.tmdb_id AS id, titles.name AS title,
@@ -89,6 +100,7 @@ async function getUserTitles(userId) {
   return result.rows;
 }
 
+// Shared error boundary for database-backed route handlers
 async function handleDatabaseError(res, message, operation) {
   try {
     await operation();
@@ -120,6 +132,7 @@ exports.getRatings = (req, res) =>
     res.json({ ratings });
   });
 
+// Upserts a 1-10 user rating and automatically marks the title as watched
 exports.saveRating = (req, res) => {
   const movieId = getMovieId(req.params.movieId);
   const rating = Number(req.body?.rating);
@@ -146,6 +159,7 @@ exports.saveRating = (req, res) => {
     if (movieData) {
       titleId = await upsertTitle(movieData);
     } else {
+      // Fall back to a placeholder title row if rating is submitted without movie metadata
       const existingTitle = await db.query(
         "SELECT title_id FROM titles WHERE tmdb_id = $1",
         [movieId],
@@ -191,6 +205,7 @@ exports.saveRating = (req, res) => {
   });
 };
 
+// Nullifies the rating if a review exists, or deletes the feedback row entirely if empty
 exports.clearRating = (req, res) => {
   const movieId = getMovieId(req.params.movieId);
   if (!movieId)
@@ -238,6 +253,7 @@ exports.getUserTitles = (req, res) =>
     res.json({ titles: await getUserTitles(req.user.user_id) });
   });
 
+// Adds a title to the user's watchlist while preserving any existing watched state
 exports.addWatchlistMovie = (req, res) => {
   const movieId = getMovieId(req.body?.id);
   const movieData = getMovieData(req.body, movieId);
@@ -277,6 +293,7 @@ exports.addWatchlistMovie = (req, res) => {
   );
 };
 
+// Toggles watched status; removes untracked rows when unmarked and not on the watchlist
 exports.setUserTitleWatched = (req, res) => {
   const movieId = getMovieId(req.params.movieId);
   if (!movieId)
@@ -356,6 +373,7 @@ exports.setUserTitleWatched = (req, res) => {
   );
 };
 
+// Removes a title from the watchlist, deleting the row if it is not also marked as watched
 exports.removeWatchlistMovie = (req, res) => {
   const movieId = getMovieId(req.params.movieId);
   if (!movieId)
@@ -409,6 +427,7 @@ function getReviewMovieData(value, movieId) {
   return getMovieData(value, movieId);
 }
 
+// Loads a single user's review and associated movie snapshot for a given TMDB ID
 async function getReviewByMovie(userId, movieId) {
   const result = await db.query(
     `SELECT user_feedback.feedback_id AS review_id,
@@ -498,6 +517,7 @@ exports.getReviews = (req, res) =>
     });
   });
 
+// Returns the 8 most recent community reviews for the home feed
 exports.getRecentReviews = (req, res) =>
   handleDatabaseError(res, "Could not load recent reviews.", async () => {
     const result = await db.query(
@@ -545,6 +565,7 @@ exports.getReview = (req, res) => {
   });
 };
 
+// Saves or updates a review within a transaction; enforces that a rating already exists
 exports.saveReview = (req, res) => {
   const movieId = getMovieId(req.params.movieId);
   const reviewText = getReviewText(req.body?.review_text);
@@ -569,6 +590,7 @@ exports.saveReview = (req, res) => {
       await client.query("BEGIN");
       transactionStarted = true;
       const titleId = await upsertTitle(movieData, client);
+      // Lock the feedback row to prevent race conditions if the rating is cleared mid-submit
       const ratingResult = await client.query(
         `SELECT rating
          FROM user_feedback
@@ -604,6 +626,7 @@ exports.saveReview = (req, res) => {
   });
 };
 
+// Deletes the feedback row if unrated, or clears only the review columns if a rating remains
 exports.deleteReview = (req, res) => {
   const movieId = getMovieId(req.params.movieId);
   if (!movieId)
@@ -680,41 +703,46 @@ exports.updatePassword = (req, res) => {
   });
 };
 
+// Loads case-insensitive public profile details and aggregate watch/rating stats
 exports.getPublicProfile = async (req, res) => {
   const { username } = req.params;
 
   try {
     const userResult = await db.query(
-      'SELECT user_id, username, created_at FROM users WHERE LOWER(username) = LOWER($1)',
-      [username]
+      "SELECT user_id, username, created_at FROM users WHERE LOWER(username) = LOWER($1)",
+      [username],
     );
 
     if (userResult.rows.length === 0) {
-      return res.status(404).json({ message: 'User not found' });
+      return res.status(404).json({ message: "User not found" });
     }
 
     const userId = userResult.rows[0].user_id;
 
-    const statsResult = await db.query(`
+    const statsResult = await db.query(
+      `
       SELECT 
         (SELECT COUNT(*) FROM user_titles WHERE user_id = $1 AND watched = true) AS movies_watched,
         (SELECT COALESCE(SUM(runtime), 0) FROM user_titles JOIN titles USING (title_id) WHERE user_titles.user_id = $1 AND user_titles.watched = true) AS total_runtime_minutes,
         (SELECT ROUND(AVG(rating), 1) FROM user_feedback WHERE user_id = $1) AS average_rating
-    `, [userId]);
+    `,
+      [userId],
+    );
 
     const stats = statsResult.rows[0];
-    const totalHours = Math.floor((parseInt(stats.total_runtime_minutes) || 0) / 60);
+    const totalHours = Math.floor(
+      (parseInt(stats.total_runtime_minutes) || 0) / 60,
+    );
 
     res.json({
       username: userResult.rows[0].username,
       created_at: userResult.rows[0].created_at,
       movies_watched: parseInt(stats.movies_watched) || 0,
       total_watch_time_hours: totalHours,
-      average_rating: stats.average_rating || null
+      average_rating: stats.average_rating || null,
     });
-
   } catch (error) {
-    console.error('Error fetching public profile:', error);
-    res.status(500).json({ message: 'Internal server error' });
+    console.error("Error fetching public profile:", error);
+    res.status(500).json({ message: "Internal server error" });
   }
 };

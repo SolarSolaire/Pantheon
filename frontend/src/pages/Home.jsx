@@ -1,3 +1,7 @@
+/**
+ * Authenticated Home Discovery Page (Trending, Upcoming, Now Playing, People & Recent Reviews)
+ */
+
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { isAuthenticated } from "../utils/auth";
@@ -22,6 +26,7 @@ import {
 import styles from "../styles.jsx";
 import "./Home.css";
 
+// Configuration driving the main movie discovery carousels
 const HOME_SECTIONS = [
   { key: "trending", title: "Trending", fetchMovies: fetchTrendingMovies },
   { key: "upcoming", title: "Upcoming", fetchMovies: fetchUpcomingMovies },
@@ -32,6 +37,7 @@ const HOME_SECTIONS = [
   },
 ];
 
+// Normalizes Axios/backend TMDB proxy errors into user-friendly alert messages
 function getTmdbErrorMessage(error, fallback) {
   if (error.response?.data?.message) return error.response.data.message;
   if (error.response?.status)
@@ -39,8 +45,13 @@ function getTmdbErrorMessage(error, fallback) {
   return error.message || fallback;
 }
 
+/**
+ * Main landing page for signed-in users, rendering live search autocomplete,
+ * discovery movie and people carousels, user tracking actions, and recent reviews.
+ */
 export default function Home() {
   const navigate = useNavigate();
+  // Hydrate initial user state from localStorage so the navbar renders immediately
   const [currentUser, setCurrentUser] = useState(() => {
     try {
       const cachedUser = localStorage.getItem("pantheon_user");
@@ -89,6 +100,7 @@ export default function Home() {
   const [recentReviewsError, setRecentReviewsError] = useState("");
   const [recentReviewsHidden, setRecentReviewsHidden] = useState(true);
 
+  // Verifies auth session on mount, tab focus, and cross-tab storage changes, refreshing profile data
   useEffect(() => {
     const redirectIfSignedOut = () => {
       if (!isAuthenticated()) {
@@ -120,6 +132,7 @@ export default function Home() {
     };
   }, [navigate]);
 
+  // Revokes server session and clears local auth storage before redirecting to login
   async function handleAuthAction() {
     try {
       await logoutUser();
@@ -131,6 +144,7 @@ export default function Home() {
     navigate("/login", { replace: true });
   }
 
+  // Fetches trending people and all movie discovery sections independently in parallel
   useEffect(() => {
     const controller = new AbortController();
 
@@ -178,6 +192,7 @@ export default function Home() {
     return () => controller.abort();
   }, []);
 
+  // Loads the community recent-reviews feed for the right-hand sidebar
   useEffect(() => {
     const controller = new AbortController();
     fetchRecentReviews(controller.signal)
@@ -197,6 +212,7 @@ export default function Home() {
     return () => controller.abort();
   }, []);
 
+  // Debounces navbar search queries by 250ms and aborts stale in-flight requests
   useEffect(() => {
     const query = search.trim();
     if (!query) {

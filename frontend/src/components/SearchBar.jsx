@@ -1,3 +1,7 @@
+/**
+ * Movie Search Bar Component (Navbar Dropdown & Hero Modes)
+ */
+
 import React, { useId } from "react";
 import { Search, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -9,7 +13,7 @@ const searchStyles = {
     position: "relative",
     flex: "1 1 200px",
     maxWidth: "330px",
-    minWidth: 0
+    minWidth: 0,
   },
   navForm: {
     display: "flex",
@@ -20,7 +24,7 @@ const searchStyles = {
     border: "1px solid #393740",
     borderRadius: "10px",
     backgroundColor: "#1b1a20",
-    color: "#aaa7b2"
+    color: "#aaa7b2",
   },
   navInput: {
     width: "100%",
@@ -30,7 +34,7 @@ const searchStyles = {
     outline: 0,
     backgroundColor: "transparent",
     color: "#f5f3ef",
-    font: "inherit"
+    font: "inherit",
   },
   navClearButton: {
     display: "flex",
@@ -39,7 +43,7 @@ const searchStyles = {
     border: 0,
     backgroundColor: "transparent",
     color: "#85818d",
-    cursor: "pointer"
+    cursor: "pointer",
   },
   submitButton: {
     padding: "11px 15px",
@@ -51,7 +55,7 @@ const searchStyles = {
     font: "inherit",
     fontWeight: "700",
     whiteSpace: "nowrap",
-    cursor: "pointer"
+    cursor: "pointer",
   },
   suggestionsDropdown: {
     position: "absolute",
@@ -63,7 +67,7 @@ const searchStyles = {
     border: "1px solid #393740",
     borderRadius: "10px",
     backgroundColor: "#1b1a20",
-    boxShadow: "0 14px 32px #0008"
+    boxShadow: "0 14px 32px #0008",
   },
   suggestionItem: {
     display: "flex",
@@ -76,7 +80,7 @@ const searchStyles = {
     backgroundColor: "transparent",
     color: "#f5f3ef",
     textAlign: "left",
-    cursor: "pointer"
+    cursor: "pointer",
   },
   suggestionPoster: {
     flex: "0 0 34px",
@@ -84,32 +88,32 @@ const searchStyles = {
     height: "48px",
     borderRadius: "4px",
     backgroundColor: "#302e36",
-    objectFit: "cover"
+    objectFit: "cover",
   },
   suggestionText: {
     display: "block",
-    textAlign: "left"
+    textAlign: "left",
   },
   suggestionTitle: {
     display: "block",
     fontSize: "0.9rem",
-    fontWeight: "700"
+    fontWeight: "700",
   },
   suggestionYear: {
     display: "block",
     marginTop: "3px",
     color: "#aaa7b2",
-    fontSize: "0.78rem"
+    fontSize: "0.78rem",
   },
   suggestionStatus: {
     padding: "13px",
     color: "#aaa7b2",
-    fontSize: "0.86rem"
+    fontSize: "0.86rem",
   },
   heroWrap: {
     position: "relative",
     maxWidth: "680px",
-    margin: "0 auto 28px auto"
+    margin: "0 auto 28px auto",
   },
   heroInput: {
     width: "100%",
@@ -121,14 +125,14 @@ const searchStyles = {
     borderRadius: "30px",
     color: "#f5f3ef",
     outline: "none",
-    boxShadow: "0 4px 14px rgba(0, 0, 0, 0.4)"
+    boxShadow: "0 4px 14px rgba(0, 0, 0, 0.4)",
   },
   heroIcon: {
     position: "absolute",
     left: "18px",
     top: "50%",
     transform: "translateY(-50%)",
-    pointerEvents: "none"
+    pointerEvents: "none",
   },
   heroClearButton: {
     position: "absolute",
@@ -141,10 +145,14 @@ const searchStyles = {
     cursor: "pointer",
     display: "flex",
     alignItems: "center",
-    padding: "4px"
-  }
+    padding: "4px",
+  },
 };
 
+/**
+ * Renders either a pill-shaped hero filter input or a compact navbar search form
+ * with a live autocomplete suggestion listbox.
+ */
 export default function SearchBar({
   value,
   onChange,
@@ -158,13 +166,14 @@ export default function SearchBar({
   onSuggestionSelect,
   onFocus,
   onKeyDown,
-  onClear
+  onClear,
 }) {
   const navigate = useNavigate();
   const suggestionsId = useId();
   const hasQuery = Boolean(value.trim());
   const hasSuggestions = mode === "nav" && dropdownOpen && hasQuery;
 
+  // Prevents full-page form reload before delegating submission to parent handler
   function handleSubmit(event) {
     event.preventDefault();
     onSubmit?.(event);
@@ -179,6 +188,7 @@ export default function SearchBar({
     onClear?.();
   }
 
+  // Uses custom selection callback when provided, otherwise navigates directly to the movie details page
   function handleSuggestionSelect(movie) {
     if (onSuggestionSelect) {
       onSuggestionSelect(movie);
@@ -251,15 +261,13 @@ export default function SearchBar({
           </button>
         )}
         {onSubmit && (
-          <button
-            type="submit"
-            style={searchStyles.submitButton}
-          >
+          <button type="submit" style={searchStyles.submitButton}>
             Enter
           </button>
         )}
       </form>
 
+      {/* Live autocomplete listbox for non-empty navbar queries */}
       {hasSuggestions && (
         <div
           style={searchStyles.suggestionsDropdown}
@@ -268,11 +276,19 @@ export default function SearchBar({
           aria-label="Suggested movies"
         >
           {suggestionsLoading ? (
-            <div style={searchStyles.suggestionStatus} role="status" aria-live="polite">
+            <div
+              style={searchStyles.suggestionStatus}
+              role="status"
+              aria-live="polite"
+            >
               Searching movies…
             </div>
           ) : suggestionsError ? (
-            <div style={searchStyles.suggestionStatus} role="status" aria-live="polite">
+            <div
+              style={searchStyles.suggestionStatus}
+              role="status"
+              aria-live="polite"
+            >
               {suggestionsError}
             </div>
           ) : suggestions.length ? (
@@ -293,13 +309,16 @@ export default function SearchBar({
                     alt=""
                   />
                 ) : (
+                  // Empty placeholder keeps title alignment consistent when poster_path is missing
                   <span
                     style={searchStyles.suggestionPoster}
                     aria-hidden="true"
                   />
                 )}
                 <span style={searchStyles.suggestionText}>
-                  <span style={searchStyles.suggestionTitle}>{movie.title}</span>
+                  <span style={searchStyles.suggestionTitle}>
+                    {movie.title}
+                  </span>
                   <span style={searchStyles.suggestionYear}>
                     {movie.release_date?.slice(0, 4) || "Release year unknown"}
                   </span>

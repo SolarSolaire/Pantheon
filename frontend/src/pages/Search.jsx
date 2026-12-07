@@ -1,3 +1,7 @@
+/**
+ * Movie Search & Discovery Catalog Page (Live Search, Genre Filters & Sorting)
+ */
+
 import React, { useState, useMemo, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import styles from "../styles.jsx";
@@ -9,11 +13,7 @@ import MovieGrid from "../components/MovieGrid";
 import SearchBar from "../components/SearchBar";
 import Navbar from "../components/Navbar";
 import { fetchTrendingMovies, searchMovies } from "../api/tmdb";
-import {
-  Film,
-  SlidersHorizontal,
-  Sparkles,
-} from "lucide-react";
+import { Film, SlidersHorizontal, Sparkles } from "lucide-react";
 
 /*
 const MOCK_MOVIES = [
@@ -22,22 +22,34 @@ const MOCK_MOVIES = [
 */
 
 const GENRES = ["All", "Sci-Fi", "Action", "Animation", "Crime", "Drama"];
+// Maps display genre pill labels to their corresponding TMDB numeric genre IDs
 const GENRE_IDS = {
   "Sci-Fi": 878,
   Action: 28,
   Animation: 16,
   Crime: 80,
-  Drama: 18
+  Drama: 18,
 };
 
+/**
+ * Full-page movie catalog allowing users to query TMDB (falling back to trending
+ * titles when empty), filter by genre pill, sort results, and manage tracking states.
+ */
 export default function Search() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const [searchQuery, setSearchQuery] = useState(() => searchParams.get("query") || "");
+  const [searchQuery, setSearchQuery] = useState(
+    () => searchParams.get("query") || "",
+  );
   const [selectedGenre, setSelectedGenre] = useState("All");
   const [sortBy, setSortBy] = useState("rating-desc");
-  const { userRatings, ratingsError, ratingActionErrors, handleSaveRating, handleClearRating } =
-    useUserRatings();
+  const {
+    userRatings,
+    ratingsError,
+    ratingActionErrors,
+    handleSaveRating,
+    handleClearRating,
+  } = useUserRatings();
   const {
     userTitles,
     reviewedMovieIds,
@@ -45,7 +57,7 @@ export default function Search() {
     watchlistError,
     titleActionErrors,
     handleToggleWatchlist,
-    handleToggleWatched
+    handleToggleWatched,
   } = useUserWatchlist();
   const [isSignedIn, setIsSignedIn] = useState(isAuthenticated);
   // Read from localStorage instantly on the very first render
@@ -61,6 +73,7 @@ export default function Search() {
   const [moviesLoading, setMoviesLoading] = useState(true);
   const [moviesError, setMoviesError] = useState("");
 
+  // Syncs local input state when navigating with a ?query= URL parameter
   useEffect(() => {
     setSearchQuery(searchParams.get("query") || "");
   }, [searchParams]);
@@ -82,6 +95,7 @@ export default function Search() {
     loadUser();
   }, []);
 
+  // Debounces non-empty TMDB search queries by 250ms and loads trending movies immediately when cleared
   useEffect(() => {
     const query = searchQuery.trim();
     const controller = new AbortController();
@@ -101,7 +115,7 @@ export default function Search() {
           setMoviesError(
             err.response?.data?.message ||
               err.message ||
-              "Could not load movies from TMDB."
+              "Could not load movies from TMDB.",
           );
         }
       } finally {
@@ -121,6 +135,7 @@ export default function Search() {
     };
   }, [searchQuery]);
 
+  // Keeps signed-in state synchronized across browser tabs and window focus changes
   useEffect(() => {
     const syncAuthState = () => setIsSignedIn(isAuthenticated());
     window.addEventListener("storage", syncAuthState);
@@ -146,6 +161,7 @@ export default function Search() {
     navigate("/login");
   }
 
+  // Applies client-side genre filtering and sorting to the fetched TMDB movie list
   const filteredMovies = useMemo(() => {
     let list = [...movies];
     if (selectedGenre !== "All") {
@@ -178,19 +194,29 @@ export default function Search() {
           { label: "Watched", onClick: () => navigate("/watched") },
           { label: "Reviews", onClick: () => navigate("/reviews") },
           { label: "Account", onClick: () => navigate("/profile") },
-          { label: "Logout", onClick: handleAuthAction }
+          { label: "Logout", onClick: handleAuthAction },
         ]}
       />
 
       {/* Main Content Area */}
       <main style={styles.shared.container}>
         {watchlistError && (
-          <div style={{ ...styles.home.statusMessage, ...styles.home.errorMessage }}>
+          <div
+            style={{
+              ...styles.home.statusMessage,
+              ...styles.home.errorMessage,
+            }}
+          >
             {watchlistError}
           </div>
         )}
         {ratingsError && (
-          <div style={{ ...styles.home.statusMessage, ...styles.home.errorMessage }}>
+          <div
+            style={{
+              ...styles.home.statusMessage,
+              ...styles.home.errorMessage,
+            }}
+          >
             {ratingsError}
           </div>
         )}
@@ -198,7 +224,8 @@ export default function Search() {
         <section style={styles.search.heroSection}>
           <h1 style={styles.search.heroTitle}>Discover & Track Movies</h1>
           <p style={styles.search.heroSubtitle}>
-            Search our catalog, add movies to your watchlist, and rate your favorites.
+            Search our catalog, add movies to your watchlist, and rate your
+            favorites.
           </p>
 
           {/* Search Bar Input */}
@@ -218,7 +245,9 @@ export default function Search() {
                   onClick={() => setSelectedGenre(genre)}
                   style={{
                     ...styles.search.genrePill,
-                    ...(selectedGenre === genre ? styles.search.genrePillActive : {})
+                    ...(selectedGenre === genre
+                      ? styles.search.genrePillActive
+                      : {}),
                   }}
                 >
                   {genre}
@@ -247,7 +276,11 @@ export default function Search() {
         {/* Results Counter / Info */}
         <div style={styles.search.resultsHeader}>
           <p style={styles.search.resultsCount}>
-            Showing <strong style={{ color: "#f5f3ef" }}>{filteredMovies.length}</strong> {filteredMovies.length === 1 ? "movie" : "movies"}
+            Showing{" "}
+            <strong style={{ color: "#f5f3ef" }}>
+              {filteredMovies.length}
+            </strong>{" "}
+            {filteredMovies.length === 1 ? "movie" : "movies"}
             {searchQuery && ` for "${searchQuery}"`}
             {selectedGenre !== "All" && ` in ${selectedGenre}`}
           </p>
@@ -261,7 +294,12 @@ export default function Search() {
         {moviesLoading ? (
           <div style={styles.home.statusMessage}>Loading movies...</div>
         ) : moviesError ? (
-          <div style={{ ...styles.home.statusMessage, ...styles.home.errorMessage }}>
+          <div
+            style={{
+              ...styles.home.statusMessage,
+              ...styles.home.errorMessage,
+            }}
+          >
             {moviesError}
           </div>
         ) : filteredMovies.length === 0 ? (
@@ -297,7 +335,6 @@ export default function Search() {
           />
         )}
       </main>
-
     </div>
   );
 }

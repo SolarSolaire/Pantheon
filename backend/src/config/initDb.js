@@ -1,5 +1,13 @@
-const db = require('./db');
+/**
+ * Database Schema Initialization & Migration Runner
+ */
 
+const db = require("./db");
+
+/**
+ * Creates core tables, indexes, and constraints idempotently, and applies
+ * backward-compatible column/constraint migrations for existing deployments.
+ */
 async function createCurrentSchema(client) {
   await client.query(`
     CREATE TABLE IF NOT EXISTS users (
@@ -18,6 +26,7 @@ async function createCurrentSchema(client) {
       revoked_at TIMESTAMPTZ
     )
   `);
+  // Index user_id for fast active-session lookups and token validation
   await client.query(`
     CREATE INDEX IF NOT EXISTS auth_sessions_user_id_idx
       ON auth_sessions (user_id)
@@ -37,6 +46,7 @@ async function createCurrentSchema(client) {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
     )
   `);
+  // Tracks per-user library state; enforces that watched_at is populated iff status is 'watched'
   await client.query(`
     CREATE TABLE IF NOT EXISTS user_titles (
       tracking_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -52,6 +62,7 @@ async function createCurrentSchema(client) {
       )
     )
   `);
+  // Stores ratings (1-10) and/or text reviews; requires at least one to be present
   await client.query(`
     CREATE TABLE IF NOT EXISTS user_feedback (
       feedback_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -72,24 +83,26 @@ async function createCurrentSchema(client) {
       CHECK (rating IS NOT NULL OR review_text IS NOT NULL)
     )
   `);
-  
+
   // Failsafe schema updates for existing tables
   await client.query(
-    'ALTER TABLE titles ADD COLUMN IF NOT EXISTS runtime INTEGER DEFAULT 0'
+    "ALTER TABLE titles ADD COLUMN IF NOT EXISTS runtime INTEGER DEFAULT 0",
   );
   await client.query(
-    'ALTER TABLE user_feedback ADD COLUMN IF NOT EXISTS review_created_at TIMESTAMPTZ'
+    "ALTER TABLE user_feedback ADD COLUMN IF NOT EXISTS review_created_at TIMESTAMPTZ",
   );
   await client.query(
-    'ALTER TABLE user_feedback ADD COLUMN IF NOT EXISTS review_updated_at TIMESTAMPTZ'
+    "ALTER TABLE user_feedback ADD COLUMN IF NOT EXISTS review_updated_at TIMESTAMPTZ",
   );
-  
+
+  // Backfill review timestamps on legacy rows so the check constraint below succeeds
   await client.query(`
     UPDATE user_feedback
     SET review_created_at = COALESCE(review_created_at, created_at),
         review_updated_at = COALESCE(review_updated_at, updated_at)
     WHERE review_text IS NOT NULL
   `);
+  // Ensure review timestamps are populated if and only if review_text exists
   await client.query(`
     DO $$
     BEGIN
@@ -107,6 +120,7 @@ async function createCurrentSchema(client) {
     END
     $$
   `);
+  // Require a rating whenever a text review is submitted (NOT VALID skips scanning legacy rows)
   await client.query(`
     DO $$
     BEGIN
@@ -123,6 +137,9 @@ async function createCurrentSchema(client) {
   `);
 }
 
+/**
+ * Acquires a dedicated pooled client to run schema initialization and guarantees release.
+ */
 async function initializeDatabase() {
   const client = await db.pool.connect();
   try {

@@ -1,3 +1,7 @@
+/**
+ * Sticky Navigation Bar with Search & Route-Aware Action Controls
+ */
+
 import React, { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Film, User } from "lucide-react";
@@ -17,7 +21,7 @@ const navbarStyles = {
     padding: "12px clamp(20px, 5vw, 72px)",
     backgroundColor: "rgba(16, 16, 20, 0.94)",
     backdropFilter: "blur(14px)",
-    borderBottom: "1px solid #29282e"
+    borderBottom: "1px solid #29282e",
   },
   brand: {
     display: "flex",
@@ -28,16 +32,16 @@ const navbarStyles = {
     fontWeight: "800",
     letterSpacing: "0.04em",
     textDecoration: "none",
-    whiteSpace: "nowrap"
+    whiteSpace: "nowrap",
   },
   actions: {
     display: "flex",
     alignItems: "center",
-    flex: "1 1 auto", 
-    justifyContent: "flex-end", 
+    flex: "1 1 auto",
+    justifyContent: "flex-end",
     flexWrap: "wrap",
     gap: "10px",
-    minWidth: "320px" 
+    minWidth: "320px",
   },
   button: {
     padding: "10px 16px",
@@ -52,13 +56,13 @@ const navbarStyles = {
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",
-    whiteSpace: "nowrap"
+    whiteSpace: "nowrap",
   },
   buttonActive: {
     backgroundColor: "rgba(244, 201, 107, 0.14)",
     borderColor: "#f4c96b",
     color: "#f4c96b",
-    boxShadow: "0 0 8px rgba(244, 201, 107, 0.25)"
+    boxShadow: "0 0 8px rgba(244, 201, 107, 0.25)",
   },
   buttonLogout: {
     backgroundColor: "rgba(255, 77, 77, 0.08)",
@@ -81,17 +85,24 @@ const navbarStyles = {
     height: "32px",
     backgroundColor: "#3a3642",
     borderRadius: "50%",
-    color: "#f4c96b"
-  }
+    color: "#f4c96b",
+  },
 };
 
-export default function Navbar({ searchProps = {}, showSearch = true, actions = [], userName }) {
+export default function Navbar({
+  searchProps = {},
+  showSearch = true,
+  actions = [],
+  userName,
+}) {
   const navigate = useNavigate();
   const location = useLocation();
+  // Supports both controlled search state from parent pages and local fallback state
   const [localSearch, setLocalSearch] = useState("");
   const searchValue = searchProps.value ?? localSearch;
   const handleSearchChange = searchProps.onChange ?? setLocalSearch;
 
+  // Delegates submission to an explicit handler if provided, otherwise routes to /search
   function handleSearchSubmit(event) {
     if (searchProps.onSubmit) {
       searchProps.onSubmit(event);
@@ -102,12 +113,18 @@ export default function Navbar({ searchProps = {}, showSearch = true, actions = 
     navigate(query ? `/search?query=${encodeURIComponent(query)}` : "/search");
   }
 
+  // Highlights navigation buttons matching the active route (mapping "Account" to /profile)
   function checkIsActive(label) {
     const currentPath = location.pathname.toLowerCase();
-    
+
     if (label === "Account" && currentPath.includes("/profile")) return true;
-    if (label !== "Account" && label !== "Logout" && currentPath.includes(`/${label.toLowerCase()}`)) return true;
-    
+    if (
+      label !== "Account" &&
+      label !== "Logout" &&
+      currentPath.includes(`/${label.toLowerCase()}`)
+    )
+      return true;
+
     return false;
   }
 
@@ -140,7 +157,7 @@ export default function Navbar({ searchProps = {}, showSearch = true, actions = 
           const combinedStyle = {
             ...navbarStyles.button,
             ...(isActive ? navbarStyles.buttonActive : {}),
-            ...(isLogout ? navbarStyles.buttonLogout : {})
+            ...(isLogout ? navbarStyles.buttonLogout : {}),
           };
 
           return (
@@ -154,9 +171,9 @@ export default function Navbar({ searchProps = {}, showSearch = true, actions = 
             </button>
           );
         })}
-        
+
         {userName && (
-          <div 
+          <div
             style={{ ...navbarStyles.userInfo, cursor: "pointer" }}
             onClick={() => navigate("/profile")}
             title="Go to Account Settings"
@@ -165,9 +182,16 @@ export default function Navbar({ searchProps = {}, showSearch = true, actions = 
               <User size={16} />
             </div>
             <span
-              style={{ textDecoration: "underline transparent", transition: "text-decoration 0.2s" }}
-              onMouseOver={(e) => e.currentTarget.style.textDecoration = "underline"}
-              onMouseOut={(e) => e.currentTarget.style.textDecoration = "underline transparent"}
+              style={{
+                textDecoration: "underline transparent",
+                transition: "text-decoration 0.2s",
+              }}
+              onMouseOver={(e) =>
+                (e.currentTarget.style.textDecoration = "underline")
+              }
+              onMouseOut={(e) =>
+                (e.currentTarget.style.textDecoration = "underline transparent")
+              }
             >
               {userName}
             </span>

@@ -1,4 +1,14 @@
-import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+/**
+ * Movie Card, Rating Popover/Dialog & Details Modal Components
+ */
+
+import React, {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import {
   Bookmark,
@@ -7,7 +17,7 @@ import {
   MessageSquareText,
   RotateCcw,
   Star,
-  X
+  X,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { fetchMovieProductionCompany } from "../api/tmdb";
@@ -25,7 +35,7 @@ const movieStyles = {
   movieCard: {
     minWidth: 0,
     scrollSnapAlign: "start",
-    position: "relative"
+    position: "relative",
   },
   movieCardSurface: {
     width: "100%",
@@ -34,27 +44,27 @@ const movieStyles = {
     overflow: "hidden",
     border: "1px solid #2b2931",
     display: "flex",
-    flexDirection: "column"
+    flexDirection: "column",
   },
   posterContainer: {
     position: "relative",
     aspectRatio: "2/3",
     backgroundColor: "#25232b",
     overflow: "hidden",
-    cursor: "pointer"
+    cursor: "pointer",
   },
   posterImage: {
     width: "100%",
     height: "100%",
     objectFit: "cover",
-    display: "block"
+    display: "block",
   },
   posterDimmer: {
     position: "absolute",
     inset: 0,
     backgroundColor: "rgba(0, 0, 0, 0.2)",
     pointerEvents: "none",
-    transition: "opacity 0.2s ease"
+    transition: "opacity 0.2s ease",
   },
   posterHoverOverlay: {
     position: "absolute",
@@ -64,7 +74,7 @@ const movieStyles = {
     padding: "48px 12px",
     background: "rgba(16, 16, 20, 0.58)",
     textAlign: "center",
-    transition: "opacity 0.2s ease"
+    transition: "opacity 0.2s ease",
   },
   posterHoverContent: {
     position: "absolute",
@@ -76,7 +86,7 @@ const movieStyles = {
     flexDirection: "column",
     alignItems: "center",
     width: "calc(100% - 24px)",
-    overflow: "hidden"
+    overflow: "hidden",
   },
   posterTitle: {
     color: "#f5f3ef",
@@ -84,7 +94,7 @@ const movieStyles = {
     fontWeight: "700",
     flexShrink: 0,
     lineHeight: "1.35",
-    overflowWrap: "anywhere"
+    overflowWrap: "anywhere",
   },
   posterTitleGroup: {
     display: "flex",
@@ -95,7 +105,7 @@ const movieStyles = {
     overflow: "hidden",
     gap: "10px",
     width: "100%",
-    textAlign: "left"
+    textAlign: "left",
   },
   posterDescription: {
     display: "-webkit-box",
@@ -107,7 +117,7 @@ const movieStyles = {
     fontSize: "0.76rem",
     lineHeight: "1.4",
     textAlign: "left",
-    overflowWrap: "anywhere"
+    overflowWrap: "anywhere",
   },
   posterMetadata: {
     display: "flex",
@@ -117,7 +127,7 @@ const movieStyles = {
     gap: "4px",
     marginTop: "8px",
     width: "100%",
-    textAlign: "left"
+    textAlign: "left",
   },
   posterMetadataText: {
     display: "-webkit-box",
@@ -129,13 +139,13 @@ const movieStyles = {
     fontWeight: "600",
     lineHeight: "1.2",
     textShadow: "0 1px 3px rgba(0, 0, 0, 0.9)",
-    overflowWrap: "anywhere"
+    overflowWrap: "anywhere",
   },
   removeButton: {
     position: "absolute",
     left: "12px",
     right: "12px",
-    bottom: "12px"
+    bottom: "12px",
   },
   genreBadge: {
     position: "absolute",
@@ -147,7 +157,7 @@ const movieStyles = {
     borderRadius: "6px",
     fontSize: "0.75rem",
     fontWeight: "700",
-    border: "1px solid rgba(255, 255, 255, 0.1)"
+    border: "1px solid rgba(255, 255, 255, 0.1)",
   },
   actionButton: {
     display: "flex",
@@ -160,23 +170,23 @@ const movieStyles = {
     fontWeight: "700",
     cursor: "pointer",
     border: "1px solid transparent",
-    transition: "transform 0.15s ease"
+    transition: "transform 0.15s ease",
   },
   actionButtonSecondary: {
     backgroundColor: "#242229",
     color: "#f0edf4",
-    borderColor: "#44414b"
+    borderColor: "#44414b",
   },
   actionButtonActive: {
     backgroundColor: "rgba(25, 24, 30, 0.55)",
     border: "1px solid #10b981",
     boxShadow: "0 0 8px rgba(16, 185, 129, 0.65)",
-    color: "#10b981"
+    color: "#10b981",
   },
   actionButtonPrimary: {
     backgroundColor: "transparent",
     color: "#f5f3ef",
-    borderColor: "transparent"
+    borderColor: "transparent",
   },
   tmdbRatingIndicator: {
     position: "absolute",
@@ -195,7 +205,7 @@ const movieStyles = {
     color: "#c7c3ce",
     fontSize: "0.68rem",
     fontWeight: 700,
-    pointerEvents: "none"
+    pointerEvents: "none",
   },
   userRatingIndicator: {
     position: "absolute",
@@ -214,7 +224,7 @@ const movieStyles = {
     color: "#60a5fa",
     fontSize: "0.68rem",
     fontWeight: 700,
-    pointerEvents: "none"
+    pointerEvents: "none",
   },
   removedOverlay: {
     position: "absolute",
@@ -229,11 +239,11 @@ const movieStyles = {
     boxSizing: "border-box",
     backgroundColor: "rgba(12, 11, 15, 0.88)",
     color: "#f5f3ef",
-    textAlign: "center"
+    textAlign: "center",
   },
   removedMessage: {
     fontSize: "1.1rem",
-    fontWeight: 800
+    fontWeight: 800,
   },
   undoButton: {
     padding: "8px 14px",
@@ -243,7 +253,7 @@ const movieStyles = {
     color: "#f4c96b",
     font: "inherit",
     fontWeight: 700,
-    cursor: "pointer"
+    cursor: "pointer",
   },
   modalOverlay: {
     position: "fixed",
@@ -254,7 +264,7 @@ const movieStyles = {
     justifyContent: "center",
     padding: "20px",
     zIndex: 50,
-    backdropFilter: "blur(6px)"
+    backdropFilter: "blur(6px)",
   },
   modalContent: {
     backgroundColor: "#19181e",
@@ -265,7 +275,7 @@ const movieStyles = {
     padding: "28px",
     position: "relative",
     color: "#f5f3ef",
-    boxShadow: "0 20px 40px rgba(0,0,0,0.6)"
+    boxShadow: "0 20px 40px rgba(0,0,0,0.6)",
   },
   modalCloseButton: {
     position: "absolute",
@@ -281,38 +291,38 @@ const movieStyles = {
     alignItems: "center",
     justifyContent: "center",
     cursor: "pointer",
-    zIndex: 2
+    zIndex: 2,
   },
   modalLayout: {
     display: "grid",
     gridTemplateColumns: "220px 1fr",
     gap: "24px",
-    alignItems: "start"
+    alignItems: "start",
   },
   modalPoster: {
     width: "100%",
     aspectRatio: "2/3",
     objectFit: "cover",
     borderRadius: "10px",
-    border: "1px solid #393740"
+    border: "1px solid #393740",
   },
   modalDetails: {
     display: "flex",
-    flexDirection: "column"
+    flexDirection: "column",
   },
   modalHeaderRow: {
     display: "flex",
     alignItems: "flex-start",
     justifyContent: "space-between",
     gap: "12px",
-    marginBottom: "12px"
+    marginBottom: "12px",
   },
   modalTitle: {
     fontSize: "1.5rem",
     fontWeight: "800",
     margin: 0,
     color: "#f5f3ef",
-    lineHeight: "1.2"
+    lineHeight: "1.2",
   },
   modalGenreTag: {
     backgroundColor: "#242229",
@@ -322,7 +332,7 @@ const movieStyles = {
     fontSize: "0.78rem",
     fontWeight: "700",
     border: "1px solid #44414b",
-    whiteSpace: "nowrap"
+    whiteSpace: "nowrap",
   },
   modalMetaRow: {
     display: "flex",
@@ -330,7 +340,7 @@ const movieStyles = {
     gap: "16px",
     marginBottom: "16px",
     fontSize: "0.88px",
-    color: "#aaa7b2"
+    color: "#aaa7b2",
   },
   modalRatingBox: {
     display: "flex",
@@ -339,43 +349,43 @@ const movieStyles = {
     backgroundColor: "#242229",
     padding: "6px 12px",
     borderRadius: "8px",
-    border: "1px solid #44414b"
+    border: "1px solid #44414b",
   },
   modalRatingScore: {
     fontSize: "1.1rem",
     fontWeight: "800",
-    color: "#f4c96b"
+    color: "#f4c96b",
   },
   modalRatingMax: {
     fontSize: "0.8rem",
-    color: "#aaa7b2"
+    color: "#aaa7b2",
   },
   modalDate: {
     fontSize: "0.85rem",
-    color: "#aaa7b2"
+    color: "#aaa7b2",
   },
   synopsisHeader: {
     fontSize: "0.95rem",
     fontWeight: "700",
     color: "#f5f3ef",
-    margin: "0 0 6px 0"
+    margin: "0 0 6px 0",
   },
   modalOverview: {
     fontSize: "0.9rem",
     color: "#d0cdd5",
     lineHeight: "1.6",
-    margin: "0 0 24px 0"
+    margin: "0 0 24px 0",
   },
   modalActions: {
     display: "flex",
     gap: "12px",
-    marginTop: "auto"
+    marginTop: "auto",
   },
   modalWatchlistActions: {
     display: "flex",
     flex: 1,
     flexDirection: "column",
-    gap: "8px"
+    gap: "8px",
   },
   modalActionButton: {
     flex: 1,
@@ -388,12 +398,12 @@ const movieStyles = {
     fontSize: "0.9rem",
     fontWeight: "700",
     cursor: "pointer",
-    border: "1px solid transparent"
+    border: "1px solid transparent",
   },
   modalTrackingButton: {
     flex: "none",
     width: "100%",
-    boxSizing: "border-box"
+    boxSizing: "border-box",
   },
   ratingModalContent: {
     backgroundColor: "#19181e",
@@ -403,7 +413,7 @@ const movieStyles = {
     width: "100%",
     padding: "24px",
     color: "#f5f3ef",
-    boxShadow: "0 20px 40px rgba(0,0,0,0.6)"
+    boxShadow: "0 20px 40px rgba(0,0,0,0.6)",
   },
   ratingPopover: {
     position: "fixed",
@@ -415,14 +425,14 @@ const movieStyles = {
     backgroundColor: "#19181e",
     color: "#f5f3ef",
     boxShadow: "0 12px 30px rgba(0, 0, 0, 0.6)",
-    transition: "opacity 0.18s ease"
+    transition: "opacity 0.18s ease",
   },
   ratingStarsRow: {
     display: "grid",
     gridTemplateColumns: "repeat(10, minmax(0, 1fr)) 20px",
     alignItems: "center",
     justifyItems: "center",
-    width: "100%"
+    width: "100%",
   },
   ratingResetRow: {
     display: "flex",
@@ -430,7 +440,7 @@ const movieStyles = {
     alignItems: "center",
     justifyContent: "center",
     width: "20px",
-    height: "28px"
+    height: "28px",
   },
   ratingStarButton: {
     display: "grid",
@@ -442,7 +452,7 @@ const movieStyles = {
     border: "none",
     backgroundColor: "transparent",
     color: "#85818d",
-    cursor: "pointer"
+    cursor: "pointer",
   },
   ratingClearArea: {
     display: "grid",
@@ -453,7 +463,7 @@ const movieStyles = {
     border: "none",
     backgroundColor: "transparent",
     color: "#aaa7b2",
-    cursor: "pointer"
+    cursor: "pointer",
   },
   ratingPopoverClose: {
     display: "grid",
@@ -465,24 +475,24 @@ const movieStyles = {
     borderRadius: "6px",
     backgroundColor: "transparent",
     color: "#aaa7b2",
-    cursor: "pointer"
+    cursor: "pointer",
   },
   ratingModalHeader: {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: "8px"
+    marginBottom: "8px",
   },
   ratingModalTitle: {
     fontSize: "1.2rem",
     fontWeight: "800",
     margin: 0,
-    color: "#f5f3ef"
+    color: "#f5f3ef",
   },
   ratingModalSubtitle: {
     fontSize: "0.85rem",
     color: "#aaa7b2",
-    margin: "0 0 20px 0"
+    margin: "0 0 20px 0",
   },
   scoreDisplayBox: {
     display: "flex",
@@ -493,28 +503,28 @@ const movieStyles = {
     border: "1px solid #393740",
     borderRadius: "12px",
     padding: "16px",
-    marginBottom: "20px"
+    marginBottom: "20px",
   },
   scoreDisplayNumber: {
     fontSize: "2rem",
     fontWeight: "800",
-    color: "#f4c96b"
+    color: "#f4c96b",
   },
   scoreDisplayScale: {
     fontSize: "1rem",
     color: "#aaa7b2",
-    fontWeight: "600"
+    fontWeight: "600",
   },
   decimalInputContainer: {
     display: "flex",
     alignItems: "center",
     gap: "12px",
-    marginBottom: "16px"
+    marginBottom: "16px",
   },
   decimalInputLabel: {
     fontSize: "0.9rem",
     fontWeight: "700",
-    color: "#f5f3ef"
+    color: "#f5f3ef",
   },
   decimalInput: {
     flex: 1,
@@ -524,36 +534,36 @@ const movieStyles = {
     padding: "10px 14px",
     fontSize: "1rem",
     color: "#f5f3ef",
-    outline: "none"
+    outline: "none",
   },
   sliderContainer: {
-    marginBottom: "20px"
+    marginBottom: "20px",
   },
   rangeSlider: {
     width: "100%",
     accentColor: "#f4c96b",
     cursor: "pointer",
-    marginBottom: "6px"
+    marginBottom: "6px",
   },
   sliderTicks: {
     display: "flex",
     justifyContent: "space-between",
     fontSize: "0.75rem",
-    color: "#85818d"
+    color: "#85818d",
   },
   presetsWrapper: {
-    marginBottom: "20px"
+    marginBottom: "20px",
   },
   presetsLabel: {
     display: "block",
     fontSize: "0.8rem",
     color: "#aaa7b2",
-    marginBottom: "8px"
+    marginBottom: "8px",
   },
   presetsGrid: {
     display: "grid",
     gridTemplateColumns: "repeat(6, 1fr)",
-    gap: "6px"
+    gap: "6px",
   },
   presetButton: {
     backgroundColor: "#242229",
@@ -563,12 +573,12 @@ const movieStyles = {
     padding: "6px 0",
     fontSize: "0.8rem",
     fontWeight: "700",
-    cursor: "pointer"
+    cursor: "pointer",
   },
   ratingErrorText: {
     color: "#ffb4b4",
     fontSize: "0.82rem",
-    margin: "0 0 12px 0"
+    margin: "0 0 12px 0",
   },
   reviewPromptButton: {
     display: "flex",
@@ -584,12 +594,12 @@ const movieStyles = {
     color: "#f4c96b",
     font: "inherit",
     fontWeight: 700,
-    cursor: "pointer"
+    cursor: "pointer",
   },
   ratingModalActions: {
     display: "flex",
     gap: "10px",
-    justifyContent: "flex-end"
+    justifyContent: "flex-end",
   },
   clearRatingButton: {
     backgroundColor: "transparent",
@@ -600,7 +610,7 @@ const movieStyles = {
     fontSize: "0.85rem",
     fontWeight: "700",
     cursor: "pointer",
-    marginRight: "auto"
+    marginRight: "auto",
   },
   cancelRatingButton: {
     backgroundColor: "#242229",
@@ -610,7 +620,7 @@ const movieStyles = {
     padding: "9px 14px",
     fontSize: "0.85rem",
     fontWeight: "700",
-    cursor: "pointer"
+    cursor: "pointer",
   },
   saveRatingButton: {
     backgroundColor: "#f4c96b",
@@ -620,7 +630,7 @@ const movieStyles = {
     padding: "9px 20px",
     fontSize: "0.85rem",
     fontWeight: "800",
-    cursor: "pointer"
+    cursor: "pointer",
   },
   posterPlaceholder: {
     height: "100%",
@@ -628,10 +638,11 @@ const movieStyles = {
     alignItems: "center",
     justifyContent: "center",
     color: "#85818d",
-    fontSize: "0.85rem"
-  }
+    fontSize: "0.85rem",
+  },
 };
 
+// Resolves full TMDB poster URLs while passing through already-qualified URLs
 function getPosterUrl(posterPath) {
   if (!posterPath) return "";
   return posterPath.startsWith("http")
@@ -639,12 +650,13 @@ function getPosterUrl(posterPath) {
     : `${IMAGE_URL}${posterPath}`;
 }
 
+// Portal modal supporting decimal input, range slider, and quick-pick presets for 0.0-10.0 ratings
 export function MovieRatingDialog({
   movie,
   userRating,
   onSave,
   onClear,
-  onClose
+  onClose,
 }) {
   const inputId = useId();
   const [ratingInput, setRatingInput] = useState(userRating || "8.0");
@@ -661,7 +673,9 @@ export function MovieRatingDialog({
     try {
       const saved = await onSave(movie, rating.toFixed(1));
       if (saved === false) {
-        setRatingError("Could not save your rating or mark the movie as watched.");
+        setRatingError(
+          "Could not save your rating or mark the movie as watched.",
+        );
         return;
       }
       onClose();
@@ -695,9 +709,7 @@ export function MovieRatingDialog({
         onClick={(event) => event.stopPropagation()}
       >
         <div style={movieStyles.ratingModalHeader}>
-          <h3 style={movieStyles.ratingModalTitle}>
-            Rate "{movie.title}"
-          </h3>
+          <h3 style={movieStyles.ratingModalTitle}>Rate "{movie.title}"</h3>
           <button
             className="movie-card-button"
             type="button"
@@ -819,10 +831,14 @@ export function MovieRatingDialog({
         </form>
       </div>
     </div>,
-    document.body
+    document.body,
   );
 }
 
+/**
+ * Inline 10-star rating popover anchored to the card's rating button via a portal,
+ * auto-positioning within viewport bounds and closing when the pointer leaves both card and popover.
+ */
 export function MovieRatingDropdown({
   movie,
   userRating,
@@ -832,7 +848,7 @@ export function MovieRatingDropdown({
   onOpenChange,
   onWriteReview,
   onButtonInteractionChange,
-  buttonStyle
+  buttonStyle,
 }) {
   const buttonRef = useRef(null);
   const popoverRef = useRef(null);
@@ -850,6 +866,7 @@ export function MovieRatingDropdown({
   useEffect(() => {
     if (!isOpen) return undefined;
 
+    // Clamps popover horizontally to the viewport and flips above the trigger if space below is tight
     function updatePosition() {
       const cardBounds = buttonRef.current
         ?.closest("article")
@@ -857,24 +874,26 @@ export function MovieRatingDropdown({
       const buttonBounds = buttonRef.current?.getBoundingClientRect();
       if (!cardBounds || !buttonBounds) return;
       const width = Math.min(cardBounds.width, window.innerWidth - 16);
-      const popoverHeight = popoverRef.current?.getBoundingClientRect().height || 56;
+      const popoverHeight =
+        popoverRef.current?.getBoundingClientRect().height || 56;
       const belowButtonTop = buttonBounds.bottom + 8;
       setPosition({
         left: Math.max(
           8,
           Math.min(
             cardBounds.left + (cardBounds.width - width) / 2,
-            window.innerWidth - width - 8
-          )
+            window.innerWidth - width - 8,
+          ),
         ),
         top:
           belowButtonTop + popoverHeight <= window.innerHeight - 8
             ? belowButtonTop
             : Math.max(8, buttonBounds.top - popoverHeight - 8),
-        width
+        width,
       });
     }
 
+    // Two-stage close timer allowing a 120ms hover grace period followed by a 180ms fade-out
     function closeAfterPointerLeaves() {
       if (closeTimerRef.current) return;
       closeTimerRef.current = setTimeout(() => {
@@ -889,15 +908,17 @@ export function MovieRatingDropdown({
 
     function handlePointerMove(event) {
       const card = buttonRef.current?.closest("article");
-      const pointerIsInCard = card && (() => {
-        const bounds = card.getBoundingClientRect();
-        return (
-          event.clientX >= bounds.left &&
-          event.clientX <= bounds.right &&
-          event.clientY >= bounds.top &&
-          event.clientY <= bounds.bottom
-        );
-      })();
+      const pointerIsInCard =
+        card &&
+        (() => {
+          const bounds = card.getBoundingClientRect();
+          return (
+            event.clientX >= bounds.left &&
+            event.clientX <= bounds.right &&
+            event.clientY >= bounds.top &&
+            event.clientY <= bounds.bottom
+          );
+        })();
       const bounds = popoverRef.current?.getBoundingClientRect();
       const pointerIsInPopover =
         bounds &&
@@ -987,7 +1008,9 @@ export function MovieRatingDropdown({
             : "Rate this movie"
         }
         aria-expanded={isOpen}
-        title={userRating ? `Your rating: ${userRating} / 10` : "Rate this movie"}
+        title={
+          userRating ? `Your rating: ${userRating} / 10` : "Rate this movie"
+        }
         onClick={() => {
           clearTimeout(closeTimerRef.current);
           closeTimerRef.current = null;
@@ -1003,13 +1026,11 @@ export function MovieRatingDropdown({
           fill={userRating ? "currentColor" : "none"}
           color="currentColor"
         />
-        {userRating && (
-          <span style={{ color: "#60a5fa" }}>{userRating}</span>
-        )}
+        {userRating && <span style={{ color: "#60a5fa" }}>{userRating}</span>}
       </button>
       {isOpen &&
         createPortal(
-            <div
+          <div
             ref={popoverRef}
             data-movie-rating-popover
             style={{
@@ -1019,7 +1040,7 @@ export function MovieRatingDropdown({
               width: `${position.width}px`,
               opacity: isClosing ? 0 : 1,
               pointerEvents: position.width && !isClosing ? "auto" : "none",
-              visibility: position.width ? "visible" : "hidden"
+              visibility: position.width ? "visible" : "hidden",
             }}
             onPointerDown={(event) => event.stopPropagation()}
             onMouseEnter={() => {
@@ -1042,7 +1063,11 @@ export function MovieRatingDropdown({
                     aria-pressed={starRating === Math.round(rating)}
                     title={`${starRating} / 10`}
                     onClick={async () => {
-                      if (userRating && starRating === Math.round(Number(userRating))) {
+                      // Clicking the already-selected star toggles/clears the rating
+                      if (
+                        userRating &&
+                        starRating === Math.round(Number(userRating))
+                      ) {
                         clearRating();
                         return;
                       }
@@ -1053,12 +1078,14 @@ export function MovieRatingDropdown({
                         setHasRated(true);
                         setError("");
                       } catch (saveError) {
-                        setError(saveError.message || "Could not save your rating.");
+                        setError(
+                          saveError.message || "Could not save your rating.",
+                        );
                       }
                     }}
                     style={{
                       ...movieStyles.ratingStarButton,
-                      color: isSelected ? "#f4c96b" : "#85818d"
+                      color: isSelected ? "#f4c96b" : "#85818d",
                     }}
                   >
                     <Star
@@ -1094,7 +1121,7 @@ export function MovieRatingDropdown({
                   style={{
                     ...movieStyles.ratingClearArea,
                     cursor: userRating && onClear ? "pointer" : "default",
-                    opacity: userRating && onClear ? 1 : 0.45
+                    opacity: userRating && onClear ? 1 : 0.45,
                   }}
                 >
                   <RotateCcw size={10} />
@@ -1125,12 +1152,13 @@ export function MovieRatingDropdown({
               </div>
             )}
           </div>,
-          document.body
+          document.body,
         )}
     </>
   );
 }
 
+// Portal modal displaying movie poster, metadata, watchlist/watched toggles, and decimal rating dialog
 export function MovieDetailsDialog({
   movie,
   userRating,
@@ -1140,7 +1168,7 @@ export function MovieDetailsDialog({
   onToggleWatched,
   onSaveRating,
   onClearRating,
-  onClose
+  onClose,
 }) {
   const [ratingDialogOpen, setRatingDialogOpen] = useState(false);
   const posterUrl = getPosterUrl(movie.poster_path);
@@ -1160,10 +1188,7 @@ export function MovieDetailsDialog({
   return (
     <>
       {createPortal(
-        <div
-          style={movieStyles.modalOverlay}
-          onClick={onClose}
-        >
+        <div style={movieStyles.modalOverlay} onClick={onClose}>
           <div
             style={movieStyles.modalContent}
             onClick={(event) => event.stopPropagation()}
@@ -1230,9 +1255,9 @@ export function MovieDetailsDialog({
                               backgroundColor: "rgba(244, 201, 107, 0.16)",
                               borderColor: "#f4c96b",
                               color: "#f4c96b",
-                              boxShadow: "0 0 8px rgba(244, 201, 107, 0.4)"
+                              boxShadow: "0 0 8px rgba(244, 201, 107, 0.4)",
                             }
-                          : {})
+                          : {}),
                       }}
                     >
                       <Bookmark
@@ -1240,7 +1265,9 @@ export function MovieDetailsDialog({
                         fill={isInWatchlist ? "currentColor" : "none"}
                       />
                       <span>
-                        {isInWatchlist ? "Remove from Watchlist" : "Add to Watchlist"}
+                        {isInWatchlist
+                          ? "Remove from Watchlist"
+                          : "Add to Watchlist"}
                       </span>
                     </button>
                     <button
@@ -1253,11 +1280,13 @@ export function MovieDetailsDialog({
                         ...movieStyles.modalTrackingButton,
                         ...(isWatched
                           ? movieStyles.actionButtonActive
-                          : movieStyles.actionButtonSecondary)
+                          : movieStyles.actionButtonSecondary),
                       }}
                     >
                       {isWatched ? <Eye size={16} /> : <EyeOff size={16} />}
-                      <span>{isWatched ? "Mark as Unwatched" : "Mark as Watched"}</span>
+                      <span>
+                        {isWatched ? "Mark as Unwatched" : "Mark as Watched"}
+                      </span>
                     </button>
                   </div>
 
@@ -1267,7 +1296,7 @@ export function MovieDetailsDialog({
                     onClick={() => setRatingDialogOpen(true)}
                     style={{
                       ...movieStyles.modalActionButton,
-                      ...movieStyles.actionButtonPrimary
+                      ...movieStyles.actionButtonPrimary,
                     }}
                   >
                     <Star
@@ -1286,7 +1315,7 @@ export function MovieDetailsDialog({
             </div>
           </div>
         </div>,
-        document.body
+        document.body,
       )}
       {ratingDialogOpen && (
         <MovieRatingDialog
@@ -1301,6 +1330,10 @@ export function MovieDetailsDialog({
   );
 }
 
+/**
+ * Interactive movie card displaying poster, TMDB/user rating badges, status glow bar,
+ * hover synopsis overlay with lazy-loaded production company, and action controls.
+ */
 export default function MovieCard({
   movie,
   userRating,
@@ -1317,7 +1350,7 @@ export default function MovieCard({
   onReviewSaved,
   onRemove,
   isRemoved = false,
-  onUndoRemoval
+  onUndoRemoval,
 }) {
   const navigate = useNavigate();
   const [cardHovered, setCardHovered] = useState(false);
@@ -1325,7 +1358,7 @@ export default function MovieCard({
   const [reviewComposerOpen, setReviewComposerOpen] = useState(false);
   const [productionCompany, setProductionCompany] = useState({
     status: "idle",
-    name: null
+    name: null,
   });
   const isMountedRef = useRef(true);
   const titleGroupRef = useRef(null);
@@ -1337,10 +1370,11 @@ export default function MovieCard({
   const hasUserRating =
     userRating !== undefined && userRating !== null && userRating !== "";
   const hasUserContent = hasUserRating || hasReview;
+  // Color-coded bottom glow segments reflecting watched (green), rated/reviewed (blue), and watchlist (gold) states
   const posterGlowColors = [
     ...(isWatched ? ["rgba(16, 185, 129, 0.85)"] : []),
     ...(hasUserContent ? ["rgba(59, 130, 246, 0.85)"] : []),
-    ...(isInWatchlist ? ["rgba(244, 201, 107, 0.85)"] : [])
+    ...(isInWatchlist ? ["rgba(244, 201, 107, 0.85)"] : []),
   ];
 
   async function markMovieWatched(movieToMark) {
@@ -1368,6 +1402,7 @@ export default function MovieCard({
     };
   }, []);
 
+  // Dynamically clamps synopsis line count to fit remaining space below wrapped titles on hover
   useLayoutEffect(() => {
     if (!cardActive) return undefined;
     const group = titleGroupRef.current;
@@ -1377,10 +1412,15 @@ export default function MovieCard({
 
     function updateDescriptionLines() {
       const gap = Number.parseFloat(window.getComputedStyle(group).rowGap) || 0;
-      const lineHeight = Number.parseFloat(window.getComputedStyle(description).lineHeight);
+      const lineHeight = Number.parseFloat(
+        window.getComputedStyle(description).lineHeight,
+      );
       if (!Number.isFinite(lineHeight) || lineHeight <= 0) return;
-      const available = group.clientHeight - title.getBoundingClientRect().height - gap;
-      setDescriptionLines(Math.max(0, Math.min(7, Math.floor(available / lineHeight))));
+      const available =
+        group.clientHeight - title.getBoundingClientRect().height - gap;
+      setDescriptionLines(
+        Math.max(0, Math.min(7, Math.floor(available / lineHeight))),
+      );
     }
 
     const observer = new ResizeObserver(updateDescriptionLines);
@@ -1390,6 +1430,7 @@ export default function MovieCard({
     return () => observer.disconnect();
   }, [cardActive]);
 
+  // Lazy-fetches production company metadata on first card hover
   useEffect(() => {
     if (!cardActive || productionCompany.status !== "idle" || !movie.id) return;
 
@@ -1401,7 +1442,10 @@ export default function MovieCard({
         }
       })
       .catch((error) => {
-        console.error(`Could not load production company for movie ${movie.id}:`, error);
+        console.error(
+          `Could not load production company for movie ${movie.id}:`,
+          error,
+        );
         if (isMountedRef.current) {
           setProductionCompany({ status: "error", name: null });
         }
@@ -1421,193 +1465,203 @@ export default function MovieCard({
           className="movie-card-surface"
           style={movieStyles.movieCardSurface}
         >
-        <div
-          style={{
-            ...movieStyles.posterContainer,
-            cursor: "pointer"
-          }}
-          onMouseEnter={() => setCardHovered(true)}
-          onMouseLeave={() => {
-            setCardHovered(false);
-          }}
-          onFocus={() => setCardHovered(true)}
-          onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) {
+          <div
+            style={{
+              ...movieStyles.posterContainer,
+              cursor: "pointer",
+            }}
+            onMouseEnter={() => setCardHovered(true)}
+            onMouseLeave={() => {
               setCardHovered(false);
-            }
-          }}
-        >
-          {posterUrl ? (
-            <img
-              src={posterUrl}
-              alt={movie.title}
-              style={movieStyles.posterImage}
-              loading="lazy"
-              onError={(event) => {
-                event.currentTarget.onerror = null;
-                event.currentTarget.src = FALLBACK_IMAGE;
+            }}
+            onFocus={() => setCardHovered(true)}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) {
+                setCardHovered(false);
+              }
+            }}
+          >
+            {posterUrl ? (
+              <img
+                src={posterUrl}
+                alt={movie.title}
+                style={movieStyles.posterImage}
+                loading="lazy"
+                onError={(event) => {
+                  event.currentTarget.onerror = null;
+                  event.currentTarget.src = FALLBACK_IMAGE;
+                }}
+              />
+            ) : (
+              <div style={movieStyles.posterPlaceholder}>
+                Poster unavailable
+              </div>
+            )}
+            <div
+              style={{
+                ...movieStyles.posterDimmer,
+                opacity: cardActive ? 1 : 0,
               }}
             />
-          ) : (
-            <div style={movieStyles.posterPlaceholder}>Poster unavailable</div>
-          )}
-          <div
-            style={{
-              ...movieStyles.posterDimmer,
-              opacity: cardActive ? 1 : 0
-            }}
-          />
-          <div
-            style={{
-              ...movieStyles.posterHoverOverlay,
-              opacity: cardActive ? 1 : 0,
-              pointerEvents: cardActive ? "auto" : "none"
-            }}
-          >
             <div
               style={{
-                ...movieStyles.posterHoverContent,
-                ...(onRemove ? { bottom: "76px" } : {})
+                ...movieStyles.posterHoverOverlay,
+                opacity: cardActive ? 1 : 0,
+                pointerEvents: cardActive ? "auto" : "none",
               }}
             >
-              <div ref={titleGroupRef} style={movieStyles.posterTitleGroup}>
-                <span ref={posterTitleRef} style={movieStyles.posterTitle}>{movie.title}</span>
-                <span
-                  ref={descriptionRef}
+              <div
+                style={{
+                  ...movieStyles.posterHoverContent,
+                  ...(onRemove ? { bottom: "76px" } : {}),
+                }}
+              >
+                <div ref={titleGroupRef} style={movieStyles.posterTitleGroup}>
+                  <span ref={posterTitleRef} style={movieStyles.posterTitle}>
+                    {movie.title}
+                  </span>
+                  <span
+                    ref={descriptionRef}
+                    style={{
+                      ...movieStyles.posterDescription,
+                      WebkitLineClamp: Math.max(1, descriptionLines),
+                      visibility: descriptionLines ? "visible" : "hidden",
+                    }}
+                  >
+                    {movie.overview || "No description available."}
+                  </span>
+                </div>
+                <div style={movieStyles.posterMetadata}>
+                  <span style={movieStyles.posterMetadataText}>
+                    {movie.release_date || "Release date unknown"}
+                  </span>
+                  <span style={movieStyles.posterMetadataText}>
+                    {productionCompany.status === "loading"
+                      ? "Loading production company..."
+                      : productionCompany.status === "error"
+                        ? "Production company unavailable"
+                        : productionCompany.name || ""}
+                  </span>
+                </div>
+              </div>
+              {onRemove && (
+                <button
+                  className="movie-card-button"
+                  type="button"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onRemove(movie, { inline: true });
+                  }}
                   style={{
-                    ...movieStyles.posterDescription,
-                    WebkitLineClamp: Math.max(1, descriptionLines),
-                    visibility: descriptionLines ? "visible" : "hidden"
+                    ...movieStyles.actionButton,
+                    ...movieStyles.actionButtonSecondary,
+                    ...movieStyles.removeButton,
                   }}
                 >
-                  {movie.overview || "No description available."}
-                </span>
-              </div>
-              <div style={movieStyles.posterMetadata}>
-                <span style={movieStyles.posterMetadataText}>
-                  {movie.release_date || "Release date unknown"}
-                </span>
-                <span style={movieStyles.posterMetadataText}>
-                  {productionCompany.status === "loading"
-                    ? "Loading production company..."
-                    : productionCompany.status === "error"
-                      ? "Production company unavailable"
-                      : productionCompany.name || ""}
-                </span>
-              </div>
+                  <X size={14} />
+                  <span>Remove</span>
+                </button>
+              )}
             </div>
-            {onRemove && (
-              <button
-                className="movie-card-button"
-                type="button"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onRemove(movie, { inline: true });
-                }}
-                style={{
-                  ...movieStyles.actionButton,
-                  ...movieStyles.actionButtonSecondary,
-                  ...movieStyles.removeButton
-                }}
-              >
-                <X size={14} />
-                <span>Remove</span>
-              </button>
-            )}
-          </div>
-          <div
-            role="img"
-            aria-label={`TMDB rating ${
-              movie.vote_average != null
-                ? `${Number(movie.vote_average).toFixed(1)} out of 10`
-                : "not available"
-            }`}
-            title={`TMDB rating ${
-              movie.vote_average != null
-                ? `${Number(movie.vote_average).toFixed(1)} / 10`
-                : "N/A"
-            }`}
-            style={movieStyles.tmdbRatingIndicator}
-          >
-            <Star size={10} fill="currentColor" aria-hidden="true" />
-            <span>
-              {movie.vote_average != null
-                ? Number(movie.vote_average).toFixed(1)
-                : "N/A"}
-            </span>
-          </div>
-          {hasUserRating && (
             <div
               role="img"
-              aria-label={`Your rating: ${userRating} out of 10`}
-              title={`Your rating: ${userRating} / 10`}
-              style={{
-                ...movieStyles.userRatingIndicator
-              }}
+              aria-label={`TMDB rating ${
+                movie.vote_average != null
+                  ? `${Number(movie.vote_average).toFixed(1)} out of 10`
+                  : "not available"
+              }`}
+              title={`TMDB rating ${
+                movie.vote_average != null
+                  ? `${Number(movie.vote_average).toFixed(1)} / 10`
+                  : "N/A"
+              }`}
+              style={movieStyles.tmdbRatingIndicator}
             >
-              <Star size={14} fill="currentColor" aria-hidden="true" />
-              <span style={{ color: "#60a5fa" }}>{userRating}</span>
+              <Star size={10} fill="currentColor" aria-hidden="true" />
+              <span>
+                {movie.vote_average != null
+                  ? Number(movie.vote_average).toFixed(1)
+                  : "N/A"}
+              </span>
             </div>
-          )}
-          {movie.genre && (
-            <div style={movieStyles.genreBadge}>{movie.genre}</div>
-          )}
-          {isRemoved && (
-            <div style={movieStyles.removedOverlay}>
-              <span style={movieStyles.removedMessage}>Removed</span>
-              <button
-                className="movie-card-button"
-                type="button"
-                style={movieStyles.undoButton}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onUndoRemoval?.(movie, { inline: true });
+            {hasUserRating && (
+              <div
+                role="img"
+                aria-label={`Your rating: ${userRating} out of 10`}
+                title={`Your rating: ${userRating} / 10`}
+                style={{
+                  ...movieStyles.userRatingIndicator,
                 }}
               >
-                Undo
-              </button>
-            </div>
-          )}
-          {posterGlowColors.length > 0 && (
-            <div
-              aria-hidden="true"
-              style={{
-                position: "absolute",
-                right: 0,
-                bottom: 0,
-                left: 0,
-                zIndex: 4,
-                display: "flex",
-                height: "2px",
-                pointerEvents: "none"
-              }}
-            >
-              {posterGlowColors.map((glowColor) => (
-                <span
-                  key={glowColor}
-                  style={{
-                    flex: 1,
-                    height: "100%",
-                    backgroundColor: glowColor,
-                    boxShadow: `0 -2px 12px 3px ${glowColor}`
+                <Star size={14} fill="currentColor" aria-hidden="true" />
+                <span style={{ color: "#60a5fa" }}>{userRating}</span>
+              </div>
+            )}
+            {movie.genre && (
+              <div style={movieStyles.genreBadge}>{movie.genre}</div>
+            )}
+            {isRemoved && (
+              <div style={movieStyles.removedOverlay}>
+                <span style={movieStyles.removedMessage}>Removed</span>
+                <button
+                  className="movie-card-button"
+                  type="button"
+                  style={movieStyles.undoButton}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onUndoRemoval?.(movie, { inline: true });
                   }}
-                />
-              ))}
-            </div>
-          )}
-        </div>
+                >
+                  Undo
+                </button>
+              </div>
+            )}
+            {posterGlowColors.length > 0 && (
+              <div
+                aria-hidden="true"
+                style={{
+                  position: "absolute",
+                  right: 0,
+                  bottom: 0,
+                  left: 0,
+                  zIndex: 4,
+                  display: "flex",
+                  height: "2px",
+                  pointerEvents: "none",
+                }}
+              >
+                {posterGlowColors.map((glowColor) => (
+                  <span
+                    key={glowColor}
+                    style={{
+                      flex: 1,
+                      height: "100%",
+                      backgroundColor: glowColor,
+                      boxShadow: `0 -2px 12px 3px ${glowColor}`,
+                    }}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
         </div>
         <MovieCardControls
           movie={movie}
           userRating={userRating}
           isWatched={isWatched}
           isInWatchlist={isInWatchlist}
-          onToggleWatched={onToggleWatched
-            ? (selectedMovie) => onToggleWatched(selectedMovie, { inline: true })
-            : undefined}
-          onToggleWatchlist={onToggleWatchlist
-            ? (selectedMovie) => onToggleWatchlist(selectedMovie, { inline: true })
-            : undefined}
+          onToggleWatched={
+            onToggleWatched
+              ? (selectedMovie) =>
+                  onToggleWatched(selectedMovie, { inline: true })
+              : undefined
+          }
+          onToggleWatchlist={
+            onToggleWatchlist
+              ? (selectedMovie) =>
+                  onToggleWatchlist(selectedMovie, { inline: true })
+              : undefined
+          }
           onOpenRating={
             onSaveRating ? () => setReviewComposerOpen(true) : undefined
           }
@@ -1618,8 +1672,12 @@ export default function MovieCard({
             role="alert"
             onClick={(event) => event.stopPropagation()}
           >
-            {titleActionErrors?.watched && <div>{titleActionErrors.watched}</div>}
-            {titleActionErrors?.watchlist && <div>{titleActionErrors.watchlist}</div>}
+            {titleActionErrors?.watched && (
+              <div>{titleActionErrors.watched}</div>
+            )}
+            {titleActionErrors?.watchlist && (
+              <div>{titleActionErrors.watchlist}</div>
+            )}
             {ratingActionError && <div>{ratingActionError}</div>}
           </div>
         )}
@@ -1629,12 +1687,18 @@ export default function MovieCard({
           movie={movie}
           productionCompany={productionCompany.name}
           userRating={userRating}
-          onSaveRating={onSaveRating
-            ? (selectedMovie, rating) => onSaveRating(selectedMovie, rating, { inline: true })
-            : undefined}
-          onClearRating={onClearRating
-            ? (selectedMovie) => onClearRating(selectedMovie, { inline: true })
-            : undefined}
+          onSaveRating={
+            onSaveRating
+              ? (selectedMovie, rating) =>
+                  onSaveRating(selectedMovie, rating, { inline: true })
+              : undefined
+          }
+          onClearRating={
+            onClearRating
+              ? (selectedMovie) =>
+                  onClearRating(selectedMovie, { inline: true })
+              : undefined
+          }
           onMarkWatched={markMovieWatched}
           onSave={saveMovieReview}
           canWriteReview={canReview}

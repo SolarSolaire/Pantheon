@@ -1,8 +1,17 @@
+/**
+ * Horizontal Movie & Media Carousel with Dynamic Edge Insets & Smooth Paging
+ */
+
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import MovieGrid from "./MovieGrid";
 import styles from "../styles.jsx";
 
+/**
+ * Renders a horizontally scrollable carousel of MovieCards or custom children,
+ * featuring proximity-triggered navigation arrows, edge fades, and collision
+ * avoidance when the recent-reviews sidebar overlaps the right arrow.
+ */
 export default function MovieCarousel({
   label,
   movies = [],
@@ -18,9 +27,8 @@ export default function MovieCarousel({
   onToggleWatched,
   onSaveRating,
   onClearRating,
-  onReviewSaved
+  onReviewSaved,
 }) {
-
   const carouselRef = useRef(null);
   const pendingEndArrowRef = useRef(null);
   const animationRef = useRef(null);
@@ -28,7 +36,7 @@ export default function MovieCarousel({
   const [edgeInset, setEdgeInset] = useState(40);
   const [scrollEdges, setScrollEdges] = useState({
     left: false,
-    right: false
+    right: false,
   });
   const [leftFadeOpacity, setLeftFadeOpacity] = useState(0);
   const [reviewPanelCoversArrow, setReviewPanelCoversArrow] = useState(false);
@@ -45,6 +53,7 @@ export default function MovieCarousel({
     let settleTimer = null;
     let previousInset = edgeInset;
 
+    // Tracks scroll boundaries, left edge fade opacity, and clears suppressed end arrows
     function updateScrollEdges() {
       const left = carousel.scrollLeft > 1;
       const right =
@@ -65,10 +74,11 @@ export default function MovieCarousel({
       setScrollEdges((previous) =>
         previous.left === left && previous.right === right
           ? previous
-          : { left, right }
+          : { left, right },
       );
     }
 
+    // Detects overlap between the right navigation arrow hit-box and the open recent-reviews drawer
     function updateReviewPanelCoverage() {
       if (!reviewPanelOpen || !frame || !reviewPanel) {
         setReviewPanelCoversArrow(false);
@@ -88,10 +98,11 @@ export default function MovieCarousel({
         panelBounds.right > arrowLeft;
 
       setReviewPanelCoversArrow((previous) =>
-        previous === covered ? previous : covered
+        previous === covered ? previous : covered,
       );
     }
 
+    // Recalculates centered peek-card inset on resize and preserves the leftmost visible anchor card
     function updateEdgeInset() {
       const carouselStyle = window.getComputedStyle(carousel);
       const gap = Number.parseFloat(carouselStyle.columnGap) || 0;
@@ -99,11 +110,11 @@ export default function MovieCarousel({
       const step = cardWidth + gap;
       const fullCardCount = Math.max(
         1,
-        Math.floor((carousel.clientWidth - gap) / step)
+        Math.floor((carousel.clientWidth - gap) / step),
       );
       const peekWidth = Math.max(
         0,
-        (carousel.clientWidth - gap - fullCardCount * step) / 2
+        (carousel.clientWidth - gap - fullCardCount * step) / 2,
       );
       const nextInset = Math.round(gap + peekWidth);
       if (nextInset !== previousInset) {
@@ -116,7 +127,7 @@ export default function MovieCarousel({
             Math.abs(cards[closestIndex].offsetLeft - currentTarget)
               ? index
               : closestIndex,
-          0
+          0,
         );
         previousInset = nextInset;
         setEdgeInset(nextInset);
@@ -149,8 +160,12 @@ export default function MovieCarousel({
     if (reviewPanel) resizeObserver.observe(reviewPanel);
     window.addEventListener("resize", updateEdgeInset);
     carousel.addEventListener("scroll", updateScrollEdges, { passive: true });
-    carousel.addEventListener("wheel", cancelScrollAnimation, { passive: true });
-    carousel.addEventListener("touchstart", cancelScrollAnimation, { passive: true });
+    carousel.addEventListener("wheel", cancelScrollAnimation, {
+      passive: true,
+    });
+    carousel.addEventListener("touchstart", cancelScrollAnimation, {
+      passive: true,
+    });
     return () => {
       cancelScrollAnimation();
       resizeObserver.disconnect();
@@ -163,6 +178,7 @@ export default function MovieCarousel({
     };
   }, [itemCount, reviewPanelOpen]);
 
+  // Advances or rewinds the carousel by one full visible page of cards
   function scrollByCard(direction) {
     const carousel = carouselRef.current;
     if (!carousel) return;
@@ -176,18 +192,18 @@ export default function MovieCarousel({
         Math.abs(cards[closestIndex].offsetLeft - currentTarget)
           ? index
           : closestIndex,
-      0
+      0,
     );
     const carouselStyle = window.getComputedStyle(carousel);
     const gap = Number.parseFloat(carouselStyle.columnGap) || 0;
     const cardWidth = cards[0].getBoundingClientRect().width;
     const pageSize = Math.max(
       1,
-      Math.floor((carousel.clientWidth - gap) / (cardWidth + gap))
+      Math.floor((carousel.clientWidth - gap) / (cardWidth + gap)),
     );
     const targetIndex = Math.max(
       0,
-      Math.min(cards.length - 1, currentIndex + direction * pageSize)
+      Math.min(cards.length - 1, currentIndex + direction * pageSize),
     );
     const targetCard = cards[targetIndex];
     const maxScroll = carousel.scrollWidth - carousel.clientWidth;
@@ -204,6 +220,7 @@ export default function MovieCarousel({
         : targetPosition;
 
     const alreadyThere = Math.abs(finalPosition - carousel.scrollLeft) < 1;
+    // Suppress the clicked end arrow immediately so it hides cleanly once reaching the boundary
     pendingEndArrowRef.current =
       alreadyThere || !(isAtCarouselEnd || isAtCarouselStart)
         ? null
@@ -221,7 +238,7 @@ export default function MovieCarousel({
     cancelAnimationFrame(animationRef.current?.frame);
     const previous = animationRef.current?.restore ?? {
       snap: carousel.style.scrollSnapType,
-      behavior: carousel.style.scrollBehavior
+      behavior: carousel.style.scrollBehavior,
     };
     carousel.style.scrollSnapType = "none";
     carousel.style.scrollBehavior = "auto";
@@ -242,6 +259,7 @@ export default function MovieCarousel({
 
     function step(now) {
       const progress = Math.min(1, (now - startTime) / duration);
+      // Cubic ease-out curve for smooth deceleration
       const eased = 1 - Math.pow(1 - progress, 3);
       carousel.scrollLeft = start + distance * eased;
       if (progress < 1) {
@@ -253,6 +271,7 @@ export default function MovieCarousel({
     state.frame = requestAnimationFrame(step);
   }
 
+  // Reveals left or right scroll arrows when the pointer enters within 68px of either edge
   function handlePointerMove(event) {
     const bounds = event.currentTarget.getBoundingClientRect();
     const carousel = carouselRef.current;
@@ -296,32 +315,34 @@ export default function MovieCarousel({
             ...styles.home.carousel,
             padding: "12px",
             paddingLeft: "calc(12px + var(--home-horizontal-gutter))",
-            scrollPadding: `8px ${edgeInset}px`
+            scrollPadding: `8px ${edgeInset}px`,
           }}
         >
           {children}
         </div>
-      ) : <MovieGrid
-        gridRef={carouselRef}
-        movies={movies}
-        userRatings={userRatings}
-        userTitles={userTitles}
-        titleActionErrors={titleActionErrors}
-        ratingActionErrors={ratingActionErrors}
-        reviewedMovieIds={reviewedMovieIds}
-        onSelect={onSelect}
-        onToggleWatchlist={onToggleWatchlist}
-        onToggleWatched={onToggleWatched}
-        onSaveRating={onSaveRating}
-        onClearRating={onClearRating}
-        onReviewSaved={onReviewSaved}
-        gridStyle={{
-          ...styles.home.carousel,
-          padding: "12px",
-          paddingLeft: "calc(12px + var(--home-horizontal-gutter))",
-          scrollPadding: `8px ${edgeInset}px`
-        }}
-      />}
+      ) : (
+        <MovieGrid
+          gridRef={carouselRef}
+          movies={movies}
+          userRatings={userRatings}
+          userTitles={userTitles}
+          titleActionErrors={titleActionErrors}
+          ratingActionErrors={ratingActionErrors}
+          reviewedMovieIds={reviewedMovieIds}
+          onSelect={onSelect}
+          onToggleWatchlist={onToggleWatchlist}
+          onToggleWatched={onToggleWatched}
+          onSaveRating={onSaveRating}
+          onClearRating={onClearRating}
+          onReviewSaved={onReviewSaved}
+          gridStyle={{
+            ...styles.home.carousel,
+            padding: "12px",
+            paddingLeft: "calc(12px + var(--home-horizontal-gutter))",
+            scrollPadding: `8px ${edgeInset}px`,
+          }}
+        />
+      )}
       <div
         aria-hidden="true"
         className="home-movie-carousel-edge-shade is-left"
@@ -339,7 +360,10 @@ export default function MovieCarousel({
             type="button"
             aria-label={`Previous ${label.toLowerCase()} ${children ? "items" : "movie"}`}
             onClick={() => scrollByCard(-1)}
-            style={{ ...styles.home.carouselArrow, ...styles.home.carouselArrowLeft }}
+            style={{
+              ...styles.home.carouselArrow,
+              ...styles.home.carouselArrowLeft,
+            }}
           >
             <ChevronLeft size={24} />
           </button>
@@ -356,9 +380,9 @@ export default function MovieCarousel({
                 ...(reviewPanelCoversArrow
                   ? {
                       right: "calc(var(--recent-reviews-width) + 10px)",
-                      zIndex: 11
+                      zIndex: 11,
                     }
-                  : {})
+                  : {}),
               }}
             >
               <ChevronRight size={24} />

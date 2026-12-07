@@ -1,3 +1,8 @@
+/**
+ * Home Page Layout, Person Cards, Carousel Edge Fades & Sticky Recent Reviews Sidebar
+ */
+
+/* Bleeds carousel frame left into the horizontal page gutter for edge-to-edge scrolling */
 .home-movie-carousel-frame {
   width: calc(100% + var(--home-horizontal-gutter));
   margin-left: calc(-1 * var(--home-horizontal-gutter));
@@ -23,6 +28,7 @@
   z-index: 1;
 }
 
+/* Sits beneath the profile image (z-index: 1) and shows through when missing or broken */
 .person-card-placeholder {
   display: grid;
   height: 100%;
@@ -32,6 +38,7 @@
   text-align: center;
 }
 
+/* Dark biographical overlay revealed on hover or keyboard focus */
 .person-card-overlay {
   position: absolute;
   inset: 0;
@@ -85,6 +92,7 @@
   overflow: hidden;
 }
 
+/* Gradient vignettes masking horizontal scroll edges without blocking card pointer events */
 .home-movie-carousel-edge-shade {
   position: absolute;
   top: 0;
@@ -110,6 +118,7 @@
   background: linear-gradient(to left, #101014, rgba(16, 16, 20, 0));
 }
 
+/* Respects OS-level reduced-motion accessibility preferences */
 @media (prefers-reduced-motion: reduce) {
   .home-movie-carousel-edge-shade,
   .person-card-overlay {
@@ -117,6 +126,7 @@
   }
 }
 
+/* Two-column desktop layout pairing fluid carousel sections with a fixed 300px review rail */
 .home-content-layout {
   --home-horizontal-gutter: clamp(16px, 2vw, 32px);
   --recent-reviews-width: 300px;
@@ -169,7 +179,7 @@
 .recent-reviews-heading {
   margin: 0;
   color: #c7c3ce;
-  font-size: 1.45rem; 
+  font-size: 1.45rem;
   font-weight: 600;
 }
 

@@ -1,3 +1,7 @@
+/**
+ * Root Application Router Configuration (Public, Auth-Guarded & Fallback Routes)
+ */
+
 import React from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -16,10 +20,13 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Publicly accessible authentication, discovery, and detail routes */}
         <Route path="/login" element={<Login />} />
         <Route path="/newaccount" element={<NewAccount />} />
         <Route path="/search" element={<Search />} />
         <Route path="/movies/:movieId" element={<MovieDetails />} />
+
+        {/* Authenticated user routes guarded by ProtectedRoute */}
         <Route
           path="/profile"
           element={
@@ -61,7 +68,7 @@ export default function App() {
             </ProtectedRoute>
           }
         />
-        <Route path="/user/:username" element={<PublicProfile/>} />
+        <Route path="/user/:username" element={<PublicProfile />} />
 
         {/* Fallback route */}
         <Route path="*" element={<Navigate to="/login" replace />} />

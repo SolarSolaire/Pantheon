@@ -1,3 +1,7 @@
+/**
+ * Movie Details Page (Metadata, User Tracking Actions, Reviews & Cast/Crew Credits)
+ */
+
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -15,7 +19,7 @@ import {
   fetchMovieReviews,
   fetchUserProfile,
   logoutUser,
-  saveUserReview
+  saveUserReview,
 } from "../api/userData";
 import useUserRatings from "../hooks/useUserRatings";
 import useUserWatchlist from "../hooks/useUserWatchlist";
@@ -296,6 +300,7 @@ const pageStyles = {
   },
 };
 
+// Formats ISO YYYY-MM-DD strings into readable full dates (e.g., "July 16, 2010")
 function formatReleaseDate(releaseDate) {
   if (!releaseDate) return "Unknown";
   const parsedDate = new Date(`${releaseDate}T00:00:00`);
@@ -308,6 +313,7 @@ function formatReleaseDate(releaseDate) {
       });
 }
 
+// Converts minute runtimes into "Xh Ym" or "Y min" strings
 function formatRuntime(runtime) {
   if (!Number.isFinite(runtime) || runtime <= 0) return "Unknown";
   const hours = Math.floor(runtime / 60);
@@ -315,6 +321,7 @@ function formatRuntime(runtime) {
   return hours ? `${hours}h ${minutes}m` : `${minutes} min`;
 }
 
+// Groups crew credits alphabetically by department and merges multiple jobs for the same person
 function getCrewCategories(crew) {
   const groups = new Map();
   crew.forEach((credit) => {
@@ -346,12 +353,14 @@ function getCrewCategories(crew) {
   })).sort((first, second) => first.category.localeCompare(second.category));
 }
 
+// Extracts deduplicated crew members matching a predicate across all departments
 function getCrewPeople(crew, predicate) {
   return getCrewCategories(crew.filter(predicate)).flatMap(
     ({ people }) => people,
   );
 }
 
+// Collapsible cast/crew grid sorting members with portrait photos ahead of placeholders
 function StaffCategory({ title, people, isCast = false, defaultOpen = false }) {
   const peopleWithPortraitsFirst = [...people].sort(
     (first, second) =>
@@ -397,10 +406,14 @@ function StaffCategory({ title, people, isCast = false, defaultOpen = false }) {
   );
 }
 
+/**
+ * Full-page view for an individual TMDB movie, displaying hero metadata,
+ * watchlist/watched/rating controls, community reviews, and collapsible cast/crew credits.
+ */
 export default function MovieDetails() {
   const navigate = useNavigate();
   const { movieId } = useParams();
-  
+
   // Read from localStorage instantly on the very first render
   const [currentUser, setCurrentUser] = useState(() => {
     try {
@@ -410,7 +423,7 @@ export default function MovieDetails() {
       return null;
     }
   });
-  
+
   const [movie, setMovie] = useState(null);
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -418,6 +431,7 @@ export default function MovieDetails() {
   const [error, setError] = useState("");
   const [reviewsError, setReviewsError] = useState("");
   const [reviewComposerOpen, setReviewComposerOpen] = useState(false);
+  // Guards against stale async review fetches overwriting newer route or post-save updates
   const reviewsRequestId = useRef(0);
   const currentMovieId = useRef(movieId);
   currentMovieId.current = movieId;
@@ -472,6 +486,7 @@ export default function MovieDetails() {
     return handleToggleWatched(ratingMovie);
   }
 
+  // Persists a user review and reloads the movie's review list if still viewing the same film
   async function saveMovieReview(reviewMovie, reviewText) {
     const savedReview = await saveUserReview(reviewMovie, reviewText);
     if (String(reviewMovie.id) !== String(currentMovieId.current)) {
@@ -511,6 +526,7 @@ export default function MovieDetails() {
     navigate("/login", { replace: true });
   }
 
+  // Fetches full TMDB movie details and credits whenever the route movieId changes
   useEffect(() => {
     const controller = new AbortController();
     setMovie(null);
@@ -573,6 +589,7 @@ export default function MovieDetails() {
     return () => controller.abort();
   }, [movieId]);
 
+  // Memoize separated director, writer, and remaining department credits
   const crew = movie?.credits?.crew || [];
   const directors = useMemo(
     () => getCrewPeople(crew, (credit) => credit.job === "Director"),
@@ -618,7 +635,7 @@ export default function MovieDetails() {
           { label: "Watched", onClick: () => navigate("/watched") },
           { label: "Reviews", onClick: () => navigate("/reviews") },
           { label: "Account", onClick: () => navigate("/profile") },
-          { label: "Logout", onClick: handleAuthAction }
+          { label: "Logout", onClick: handleAuthAction },
         ]}
       />
       <main style={pageStyles.container}>
@@ -661,16 +678,46 @@ export default function MovieDetails() {
 
               <div style={pageStyles.details}>
                 <h1 style={pageStyles.title}>{movie.title}</h1>
-                
+
                 {/* Global Rating & Runtime Block */}
-                <div style={{ display: "flex", alignItems: "center", gap: "24px", marginBottom: "18px" }}>
-                  <p style={{ margin: 0, color: "#d0cdd5", fontSize: "0.98rem" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "24px",
+                    marginBottom: "18px",
+                  }}
+                >
+                  <p
+                    style={{ margin: 0, color: "#d0cdd5", fontSize: "0.98rem" }}
+                  >
                     <strong>Runtime:</strong> {formatRuntime(movie.runtime)}
                   </p>
-                  <p style={{ margin: 0, color: "#f4c96b", fontSize: "0.98rem", display: "flex", alignItems: "center", gap: "6px" }}>
+                  <p
+                    style={{
+                      margin: 0,
+                      color: "#f4c96b",
+                      fontSize: "0.98rem",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "6px",
+                    }}
+                  >
                     <Star size={16} fill="#f4c96b" />
-                    <strong>{movie.vote_average ? movie.vote_average.toFixed(1) : "NR"}</strong> 
-                    <span style={{color: "#85818d", fontSize: "0.85rem", fontWeight: "normal"}}>(Global)</span>
+                    <strong>
+                      {movie.vote_average
+                        ? movie.vote_average.toFixed(1)
+                        : "NR"}
+                    </strong>
+                    <span
+                      style={{
+                        color: "#85818d",
+                        fontSize: "0.85rem",
+                        fontWeight: "normal",
+                      }}
+                    >
+                      (Global)
+                    </span>
                   </p>
                 </div>
 
@@ -846,14 +893,30 @@ export default function MovieDetails() {
                         >
                           <div style={pageStyles.reviewHeader}>
                             {/* THIS IS THE CLICKABLE LINK */}
-                            <div 
-                              style={{ ...pageStyles.reviewUser, cursor: "pointer" }}
-                              onClick={() => navigate(`/user/${review.username}`)}
+                            <div
+                              style={{
+                                ...pageStyles.reviewUser,
+                                cursor: "pointer",
+                              }}
+                              onClick={() =>
+                                navigate(`/user/${review.username}`)
+                              }
                             >
                               <UserRound size={18} color="#aaa7b2" />
-                              <span style={{ textDecoration: "underline transparent", transition: "text-decoration 0.2s" }}
-                                    onMouseOver={(e) => e.currentTarget.style.textDecoration = "underline"}
-                                    onMouseOut={(e) => e.currentTarget.style.textDecoration = "underline transparent"}>
+                              <span
+                                style={{
+                                  textDecoration: "underline transparent",
+                                  transition: "text-decoration 0.2s",
+                                }}
+                                onMouseOver={(e) =>
+                                  (e.currentTarget.style.textDecoration =
+                                    "underline")
+                                }
+                                onMouseOut={(e) =>
+                                  (e.currentTarget.style.textDecoration =
+                                    "underline transparent")
+                                }
+                              >
                                 {review.username}
                               </span>
                             </div>

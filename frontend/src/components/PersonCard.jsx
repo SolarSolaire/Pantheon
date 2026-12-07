@@ -1,6 +1,11 @@
+/**
+ * Cast & Crew Person Card with Lazy-Loaded Biographical & Credit Details
+ */
+
 import React, { useEffect, useState } from "react";
 import { fetchPersonDetails } from "../api/tmdb";
 
+// Calculates current age or age at death from ISO YYYY-MM-DD strings
 function getAge(birthday, deathday) {
   const birth = new Date(`${birthday}T00:00:00`);
   const end = deathday ? new Date(`${deathday}T00:00:00`) : new Date();
@@ -17,9 +22,10 @@ const CREDIT_LABELS = {
   Acting: "Actor",
   Directing: "Director",
   Writing: "Writer",
-  Production: "Producer"
+  Production: "Producer",
 };
 
+// Formats birth date alongside current age or age at death
 function getBornLabel(person) {
   const birth = new Date(`${person.birthday}T00:00:00`);
   if (!person.birthday || Number.isNaN(birth.getTime())) return "";
@@ -27,7 +33,7 @@ function getBornLabel(person) {
   const date = birth.toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
-    year: "numeric"
+    year: "numeric",
   });
   const age = getAge(person.birthday, person.deathday);
   const ageLabel =
@@ -35,6 +41,7 @@ function getBornLabel(person) {
   return `Born: ${date}${ageLabel}`;
 }
 
+// Formats department credit counts sorted from highest to lowest
 function getCreditsLabel(creditCounts = {}) {
   const parts = Object.entries(creditCounts)
     .sort((a, b) => b[1] - a[1])
@@ -42,10 +49,15 @@ function getCreditsLabel(creditCounts = {}) {
   return parts.length ? `Credits: ${parts.join(", ")}` : "";
 }
 
+/**
+ * Displays a person's portrait and known-for titles, lazy-fetching full
+ * biographical and credit summary facts on first hover or keyboard focus.
+ */
 export default function PersonCard({ person }) {
   const [requested, setRequested] = useState(false);
   const [details, setDetails] = useState({ status: "idle", facts: [] });
 
+  // Fetches biographical details once triggered by hover/focus, aborting on unmount
   useEffect(() => {
     if (!requested) return undefined;
 
@@ -60,13 +72,16 @@ export default function PersonCard({ person }) {
           getCreditsLabel(result.credit_counts),
           result.latest_film
             ? `Latest film: ${result.latest_film.title} (${result.latest_film.year})`
-            : ""
+            : "",
         ].filter(Boolean);
         setDetails({ status: "loaded", facts });
       })
       .catch((error) => {
         if (!controller.signal.aborted) {
-          console.error(`Could not load details for person ${person.id}:`, error);
+          console.error(
+            `Could not load details for person ${person.id}:`,
+            error,
+          );
           setDetails({ status: "error", facts: [] });
         }
       });
@@ -92,6 +107,7 @@ export default function PersonCard({ person }) {
           alt=""
           loading="lazy"
           onError={(event) => {
+            // Hides broken image so the underlying placeholder element shows through
             event.currentTarget.hidden = true;
           }}
         />
@@ -107,7 +123,9 @@ export default function PersonCard({ person }) {
           ))}
           {knownFor && (
             <li>
-              <span className="person-card-known-for">Known for: {knownFor}</span>
+              <span className="person-card-known-for">
+                Known for: {knownFor}
+              </span>
             </li>
           )}
         </ul>

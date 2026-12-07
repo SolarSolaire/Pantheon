@@ -1,3 +1,7 @@
+/**
+ * User Reviews Management Page (List, Edit & Delete Saved Movie Reviews)
+ */
+
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { MessageSquareText } from "lucide-react";
@@ -7,7 +11,7 @@ import {
   fetchUserReviews,
   fetchUserProfile,
   logoutUser,
-  saveUserReview
+  saveUserReview,
 } from "../api/userData";
 import useUserRatings from "../hooks/useUserRatings";
 import useUserWatchlist from "../hooks/useUserWatchlist";
@@ -19,13 +23,13 @@ const styles = {
   container: {
     maxWidth: "1200px",
     margin: "0 auto",
-    padding: "40px clamp(20px, 5vw, 72px)"
+    padding: "40px clamp(20px, 5vw, 72px)",
   },
   title: {
     margin: "0 0 24px",
     color: "#f5f3ef",
     fontSize: "1.8rem",
-    fontWeight: 800
+    fontWeight: 800,
   },
   message: {
     marginBottom: "18px",
@@ -34,35 +38,39 @@ const styles = {
     borderRadius: "10px",
     backgroundColor: "#19181e",
     color: "#aaa7b2",
-    textAlign: "center"
+    textAlign: "center",
   },
   error: {
     borderColor: "#6a3338",
     backgroundColor: "#2e1a1c",
-    color: "#ffb4b4"
+    color: "#ffb4b4",
   },
   empty: {
     padding: "56px 20px",
     border: "1px solid #2b2931",
     borderRadius: "12px",
     backgroundColor: "#19181e",
-    textAlign: "center"
+    textAlign: "center",
   },
   emptyTitle: {
     margin: "14px 0 6px",
     color: "#f5f3ef",
-    fontSize: "1.15rem"
+    fontSize: "1.15rem",
   },
   emptySubtitle: {
     margin: 0,
-    color: "#aaa7b2"
+    color: "#aaa7b2",
   },
   list: {
     display: "grid",
-    gap: "18px"
-  }
+    gap: "18px",
+  },
 };
 
+/**
+ * Displays all reviews written by the signed-in user with support for
+ * editing review text/ratings via ReviewComposerDialog and deleting entries.
+ */
 export default function Reviews() {
   const navigate = useNavigate();
   // Read from localStorage instantly on the very first render
@@ -74,19 +82,18 @@ export default function Reviews() {
       return null;
     }
   });
-  
+
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [editingReview, setEditingReview] = useState(null);
-  const { userRatings, ratingsError, handleSaveRating } =
-    useUserRatings();
+  const { userRatings, ratingsError, handleSaveRating } = useUserRatings();
   const {
     userTitles,
     watchlistError,
     handleToggleWatched,
     markMovieReviewed,
-    unmarkMovieReviewed
+    unmarkMovieReviewed,
   } = useUserWatchlist();
 
   // Authentication and user loading effect
@@ -122,14 +129,16 @@ export default function Reviews() {
     };
   }, [navigate]);
 
+  // Ensures a reviewed title is marked as watched if not already flagged
   async function markMovieWatched(movie) {
     const userTitle = userTitles.find(
-      (title) => String(title.id) === String(movie.id)
+      (title) => String(title.id) === String(movie.id),
     );
     if (userTitle?.watched) return true;
     return handleToggleWatched(movie);
   }
 
+  // Loads the signed-in user's saved reviews on mount, aborting if unmounted
   useEffect(() => {
     const controller = new AbortController();
     fetchUserReviews(controller.signal)
@@ -145,23 +154,29 @@ export default function Reviews() {
     return () => controller.abort();
   }, []);
 
+  // Persists an edited review and moves the updated entry to the top of the list
   async function handleSave(movie, reviewText) {
     const savedReview = await saveUserReview(movie, reviewText);
     markMovieReviewed(movie.id);
     setReviews((previous) => [
       savedReview,
-      ...previous.filter((review) => String(review.movie_id) !== String(movie.id))
+      ...previous.filter(
+        (review) => String(review.movie_id) !== String(movie.id),
+      ),
     ]);
     setError("");
     return savedReview;
   }
 
+  // Deletes a review from the backend and removes it from local state
   async function handleDelete(movieId) {
     try {
       await deleteUserReview(movieId);
       unmarkMovieReviewed(movieId);
       setReviews((previous) =>
-        previous.filter((review) => String(review.movie_id) !== String(movieId))
+        previous.filter(
+          (review) => String(review.movie_id) !== String(movieId),
+        ),
       );
       setError("");
     } catch (deleteError) {
@@ -189,25 +204,34 @@ export default function Reviews() {
           { label: "Watched", onClick: () => navigate("/watched") },
           { label: "Reviews", onClick: () => navigate("/reviews") },
           { label: "Account", onClick: () => navigate("/profile") },
-          { label: "Logout", onClick: handleAuthAction }
+          { label: "Logout", onClick: handleAuthAction },
         ]}
       />
       <main style={styles.container}>
         <h1 style={styles.title}>My Reviews</h1>
-        {error && <div style={{ ...styles.message, ...styles.error }}>{error}</div>}
+        {error && (
+          <div style={{ ...styles.message, ...styles.error }}>{error}</div>
+        )}
         {ratingsError && (
-          <div style={{ ...styles.message, ...styles.error }}>{ratingsError}</div>
+          <div style={{ ...styles.message, ...styles.error }}>
+            {ratingsError}
+          </div>
         )}
         {watchlistError && (
-          <div style={{ ...styles.message, ...styles.error }}>{watchlistError}</div>
+          <div style={{ ...styles.message, ...styles.error }}>
+            {watchlistError}
+          </div>
         )}
         {loading && <div style={styles.message}>Loading your reviews...</div>}
         {!loading && !error && reviews.length === 0 && (
           <div style={styles.empty}>
             <MessageSquareText size={42} color="#f4c96b" />
-            <h2 style={styles.emptyTitle}>You have not written any reviews yet</h2>
+            <h2 style={styles.emptyTitle}>
+              You have not written any reviews yet
+            </h2>
             <p style={styles.emptySubtitle}>
-              Open a movie card and click its rating star to rate or write a review.
+              Open a movie card and click its rating star to rate or write a
+              review.
             </p>
           </div>
         )}
@@ -225,6 +249,7 @@ export default function Reviews() {
           </div>
         )}
       </main>
+      {/* Modal composer pre-populated with the selected review for inline editing */}
       {editingReview && (
         <ReviewComposerDialog
           movie={editingReview.movie_data}

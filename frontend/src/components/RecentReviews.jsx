@@ -1,11 +1,19 @@
+/**
+ * Recent Community Movie Reviews Feed Component
+ */
+
 import React from "react";
 import { Link } from "react-router-dom";
 import { Star } from "lucide-react";
 
+/**
+ * Renders a list of recent user reviews with links to their movie pages,
+ * optional user ratings, review snippets, and author/date metadata.
+ */
 export default function RecentReviews({
   reviews = [],
   loading = false,
-  error = ""
+  error = "",
 }) {
   return (
     <section className="recent-reviews-section">
@@ -13,7 +21,10 @@ export default function RecentReviews({
         <h2 className="recent-reviews-heading">Recent Reviews</h2>
       </div>
 
-      {loading && <p className="recent-reviews-message">Loading recent reviews...</p>}
+      {/* Loading, error, and empty feed status states */}
+      {loading && (
+        <p className="recent-reviews-message">Loading recent reviews...</p>
+      )}
 
       {!loading && error && (
         <p className="recent-reviews-message is-error">{error}</p>
@@ -23,6 +34,7 @@ export default function RecentReviews({
         <p className="recent-reviews-message">No recent reviews.</p>
       )}
 
+      {/* Render populated review cards once loaded without errors */}
       {!loading && !error && reviews.length > 0 && (
         <div className="recent-reviews-list">
           {reviews.map((review) => (
@@ -35,6 +47,7 @@ export default function RecentReviews({
                 >
                   {review.movie_data?.title || "Unknown Movie"}
                 </Link>
+                {/* Display rating badge only if the reviewer also scored the movie */}
                 {review.user_rating != null && (
                   <div className="recent-review-rating">
                     <Star size={12} fill="#f4c96b" color="#f4c96b" />
@@ -44,7 +57,9 @@ export default function RecentReviews({
               </div>
               <p className="recent-review-text">{review.review_text}</p>
               <div className="recent-review-meta">
-                <span className="recent-review-author">by {review.username}</span>
+                <span className="recent-review-author">
+                  by {review.username}
+                </span>
                 <span className="recent-review-timestamp">
                   {new Date(review.created_at).toLocaleDateString()}
                 </span>
