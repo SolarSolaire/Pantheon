@@ -24,20 +24,3 @@ Pantheon is a full-stack web application for discovering movies, maintaining a p
 * **External API:** The Movie Database (TMDB)
 
 ---
-
-## Project Structure
-
-```text
-pantheon/
-├── frontend/
-│   ├── src/
-│   │   ├── api/          # Axios client, TMDB proxy requests, and user data endpoints
-│   │   ├── components/   # Reusable UI components (Navbar, MovieCarousel, MovieGrid, ReviewComposerDialog, etc.)
-│   │   ├── hooks/        # Optimistic state management hooks (useUserRatings, useUserWatchlist)
-│   │   ├── pages/        # Route-level views (Home, Search, MovieDetails, Watchlist, Watched, Reviews, Profile, PublicProfile, Login, NewAccount)
-│   │   ├── utils/        # Authentication session helpers
-│   │   ├── App.jsx       # Route definitions and ProtectedRoute guards
-│   │   ├── main.jsx      # React DOM entry point and GlobalStyles mount
-│   │   └── styles.jsx    # Shared dark-mode theme tokens and global CSS rules
-│   └── package.json
-└── backend/              # Express REST API, auth controllers, and PostgreSQL queries
